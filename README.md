@@ -2,10 +2,17 @@
 
 Chat de Twitch, YouTube, Kick y TikTok en una sola ventana, con panel de apoyos (bits, subs, Super Chats, Kicks y regalos de TikTok).
 
+## Descargar
+
+| [⬇ Windows](https://github.com/p0l4rT/Multichat/releases/latest/download/Multichat-Windows.zip) | [⬇ macOS](https://github.com/p0l4rT/Multichat/releases/latest/download/Multichat-macOS.zip) | [⬇ Linux](https://github.com/p0l4rT/Multichat/releases/latest/download/Multichat-Linux.tar.gz) |
+|:---:|:---:|:---:|
+
+Siempre bajan la versión más reciente. Las anteriores están en [Releases](https://github.com/p0l4rT/Multichat/releases).
+
 ## Usarlo
 
-1. Descarga la versión de tu sistema en **Releases**.
-2. Ábrela con doble clic.
+1. Descarga la versión de tu sistema (arriba).
+2. Descomprímela y ábrela con doble clic.
    - **Windows:** si aparece "Windows protegió tu PC", elige *Más información → Ejecutar de todas formas*.
    - **macOS:** la primera vez dirá que no se puede abrir. Ve a *Ajustes del Sistema → Privacidad y seguridad*,
      baja hasta el aviso de Multichat y toca *Abrir de todos modos*. Solo se hace una vez.
