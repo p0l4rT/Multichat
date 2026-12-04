@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Multichat</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@400;500;600;700&family=Geist+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --bg:#07080b;--panel:rgba(14,16,21,.86);--line:rgba(255,255,255,.06);--line2:rgba(255,255,255,.11);
+  --ink:#eceff4;--mute:#8b93a3;--dim:#555c6b;--acc:#5eead4;--fs:16px;--gw:340px;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 Geist,ui-sans-serif,system-ui,sans-serif;overflow:hidden;-webkit-font-smoothing:antialiased}
+body::before{content:"";position:fixed;inset:0;pointer-events:none;background:radial-gradient(900px 520px at -5% -10%,rgba(94,234,212,.07),transparent 60%),radial-gradient(800px 600px at 105% 110%,rgba(169,112,255,.07),transparent 60%)}
+body.transparent,body.transparent .gifts{background:transparent!important}
+body.transparent::before{display:none}
+body.transparent .m{text-shadow:0 1px 2px rgba(0,0,0,.9);background:rgba(8,9,12,.62);border-color:rgba(255,255,255,.08)}
+button{font:inherit;color:inherit}
+.p-twitch{--pc:#a970ff;--pcs:rgba(169,112,255,.13);--pcb:rgba(169,112,255,.38)}
+.p-youtube{--pc:#ff4a4a;--pcs:rgba(255,74,74,.12);--pcb:rgba(255,74,74,.38)}
+.p-kick{--pc:#53fc18;--pcs:rgba(83,252,24,.10);--pcb:rgba(83,252,24,.34)}
+.p-tiktok{--pc:#25f4ee;--pcs:rgba(37,244,238,.10);--pcb:rgba(254,44,85,.45)}
+.hide-twitch .p-twitch.m,.hide-twitch .p-twitch.g,.hide-twitch .p-twitch.rk,.hide-youtube .p-youtube.m,.hide-youtube .p-youtube.g,.hide-youtube .p-youtube.rk,.hide-kick .p-kick.m,.hide-kick .p-kick.g,.hide-kick .p-kick.rk,.hide-tiktok .p-tiktok.m,.hide-tiktok .p-tiktok.g,.hide-tiktok .p-tiktok.rk{display:none}
+::-webkit-scrollbar{width:8px}::-webkit-scrollbar-thumb{background:rgba(255,255,255,.08);border-radius:8px}::-webkit-scrollbar-track{background:transparent}
+svg.lucide{width:18px;height:18px;stroke-width:2}
+@keyframes in{from{opacity:0;transform:translateY(8px)}}
+@keyframes pulse{50%{opacity:.35}}
+@keyframes pop{from{opacity:0;transform:scale(.9)}}
+@keyframes sweep{to{opacity:0;transform:translateX(-60px)}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.app{position:relative;display:grid;grid-template-columns:minmax(0,1fr) var(--gw);height:100%}
+.no-gifts .app{grid-template-columns:minmax(0,1fr) 0}
+.chat{position:relative;height:100%;overflow:hidden;display:flex;flex-direction:column}
+.stage{position:relative;flex:1;min-height:0}
+.list{height:100%;overflow-y:auto;padding:64px 0 14px;overscroll-behavior:contain;display:flex;flex-direction:column}
+.list>:first-child{margin-top:auto}
+.newpill[hidden]{display:none}
+.m{display:flex;gap:10px;align-items:flex-start;margin:3px 14px;padding:7px 14px 7px 12px;font-size:var(--fs);line-height:1.5;border-radius:14px;background:rgba(255,255,255,.035);border:1px solid var(--line);border-left:3px solid var(--pcb);animation:in .18s ease-out}
+.m:hover{background:rgba(255,255,255,.06)}
+.list.sweep>.m{animation:sweep .26s ease-in forwards}
+.m .t{flex:none;font:500 calc(var(--fs)*.7)/1 "Geist Mono",ui-monospace,monospace;color:var(--dim);padding-top:calc(var(--fs)*.42);min-width:3.4em}
+.m .pf{flex:none;width:calc(var(--fs)*1.05);height:calc(var(--fs)*1.05);margin-top:calc(var(--fs)*.2);color:var(--pc)}
+.pf svg,.gp svg,.dot svg,.chip svg,.gs svg,.lbl svg,.tg i svg,.rp svg,.ri i svg,.win-name i svg,.rfp svg{width:100%;height:100%;display:block;fill:currentColor}
+.m .b{flex:1;overflow-wrap:anywhere}
+.m .u{font-weight:650}
+.m .sep{color:var(--mute)}
+.m.act .tx{font-style:italic;color:var(--mute)}
+.bd{display:inline-grid;place-items:center;width:1.2em;height:1.2em;border-radius:6px;vertical-align:-.2em;margin-right:4px}
+.bd svg{width:.78em;height:.78em;stroke-width:2.5}
+.at{font-weight:600;color:#fff;background:rgba(255,255,255,.08);padding:0 .25em;border-radius:5px}
+.emote{height:1.8em;vertical-align:middle;margin:-.35em .08em}
+.m.men{background:linear-gradient(90deg,rgba(94,234,212,.14),rgba(94,234,212,.03) 70%);border-color:rgba(94,234,212,.3);border-left-color:var(--acc)}
+.m.win{background:linear-gradient(90deg,rgba(251,191,36,.2),rgba(251,191,36,.04) 70%);border-color:rgba(251,191,36,.45);border-left-color:#fbbf24}
+.no-pf .m .pf,.no-bd .bd,.no-time .m .t{display:none}
+.newpill{position:absolute;left:50%;bottom:18px;transform:translateX(-50%);display:flex;gap:8px;align-items:center;height:38px;padding:0 16px;border-radius:999px;border:1px solid var(--line2);background:rgba(20,23,30,.92);backdrop-filter:blur(12px);cursor:pointer;font-size:14px;font-weight:600;box-shadow:0 10px 30px rgba(0,0,0,.4)}
+.newpill svg{width:16px;height:16px}
+.empty{position:absolute;inset:0;display:grid;place-content:center;justify-items:center;text-align:center;padding:24px;gap:14px}
+.empty[hidden]{display:none}
+.marks{display:flex;gap:10px}
+.marks span{width:46px;height:46px;border-radius:14px;display:grid;place-items:center;background:var(--pcs);border:1px solid var(--pcb);color:var(--pc)}
+.marks svg{width:22px;height:22px;fill:currentColor}
+.empty h1{margin:8px 0 0;font-size:clamp(26px,4vw,40px);line-height:1.05;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+.empty p{margin:0;color:var(--mute);max-width:34ch}
+.marks span[hidden],.dot[hidden],.gs[hidden],.row-btn[hidden]{display:none}
+.empty.wait h1{font-size:22px;color:var(--mute);font-weight:600}
+.empty.wait .marks span{width:38px;height:38px;animation:pulse 2s infinite}
+.row-btn{display:flex;gap:10px;flex-wrap:wrap;justify-content:center;margin-top:6px}
+</style>
+<div class="app">
+  <main class="chat">
+   <div class="stage">
+    <div class="list" id="list" aria-live="polite"></div>
+    <div class="empty" id="empty">
+      <div class="marks"><span class="p-twitch" data-g="twitch"></span><span class="p-youtube" data-g="youtube"></span><span class="p-kick" data-g="kick"></span><span class="p-tiktok" data-g="tiktok"></span></div>
+      <h1 id="emptyH">Todo tu chat en una pantalla</h1>
+      <p id="emptyP">Agrega tus cuentas de Twitch, YouTube, Kick y TikTok en la configuración. Puedes usar solo una.</p>
+      <div class="row-btn" id="emptyBtns">
+        <button class="btn pri" data-act="settings"><i data-lucide="settings-2"></i>Configurar cuentas</button>
+        <button class="btn" data-act="demo"><i data-lucide="play"></i>Ver demo</button>
+      </div>
+    </div>
+    <button class="newpill" id="newpill" hidden><i data-lucide="arrow-down"></i><span id="newn">0</span> mensajes nuevos</button>
+    <div class="rf" id="rf" hidden></div>
+    <div class="toasts" id="toasts"></div>
+   </div>
+
+<style>
+.tb{position:absolute;top:12px;right:12px;z-index:20;display:flex;align-items:center;gap:4px;padding:5px;border-radius:999px;background:rgba(14,16,21,.78);backdrop-filter:blur(16px);border:1px solid var(--line2);box-shadow:0 8px 28px rgba(0,0,0,.35);transition:opacity .35s}
+.tb.idle{opacity:.12}.tb:hover,.tb:focus-within{opacity:1}
+.dots{display:flex;gap:2px;padding:0 4px}
+.dot{position:relative;width:30px;height:30px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;padding:7px;color:var(--dim);cursor:pointer}
+.dot[data-s=on]{color:var(--pc)}
+.dot::after{content:"";position:absolute;right:3px;bottom:3px;width:7px;height:7px;border-radius:50%;background:#3a404c;box-shadow:0 0 0 2px #0f1116}
+.dot[data-s=on]::after{background:#4ade80}.dot[data-s=connecting]::after{background:#fbbf24;animation:pulse 1s infinite}.dot[data-s=error]::after{background:#f87171}
+.sepv{width:1px;height:20px;background:var(--line2);margin:0 4px}
+.ib{position:relative;width:36px;height:36px;border:0;border-radius:50%;background:transparent;display:grid;place-items:center;cursor:pointer;color:var(--ink)}
+.ib:hover{background:rgba(255,255,255,.08)}.ib.on{color:var(--acc)}
+.ib:focus-visible,.btn:focus-visible,.chip:focus-visible,.dot:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.cnt{position:absolute;top:2px;right:0;min-width:16px;height:16px;padding:0 4px;border-radius:9px;background:var(--acc);color:#05201c;font:700 10px/16px Geist,sans-serif}
+.cnt:empty{display:none}
+.demo-pill{height:26px;padding:0 10px;border-radius:999px;background:rgba(251,191,36,.14);color:#fbbf24;font-size:12px;font-weight:600;display:flex;align-items:center;gap:6px;border:0;cursor:pointer}
+.demo-pill svg{width:12px;height:12px}
+.demo-pill[hidden]{display:none}
+.tl{position:absolute;top:12px;left:12px;z-index:20;display:flex;padding:5px;border-radius:999px;background:rgba(14,16,21,.78);backdrop-filter:blur(16px);border:1px solid var(--line2);box-shadow:0 8px 28px rgba(0,0,0,.35);transition:opacity .35s}
+.tl.idle{opacity:.12}.tl:hover,.tl:focus-within{opacity:1}
+.obs .tl{display:none}
+.toasts{position:absolute;left:50%;bottom:66px;transform:translateX(-50%);z-index:25;display:grid;gap:8px;justify-items:center;width:max-content;max-width:calc(100% - 28px);pointer-events:none}
+.obs .toasts{display:none}
+.toast{pointer-events:auto;display:flex;align-items:center;gap:12px;padding:8px 8px 8px 14px;border-radius:12px;background:rgba(20,23,30,.97);border:1px solid var(--line2);box-shadow:0 12px 30px rgba(0,0,0,.45);font-size:13.5px;line-height:1.35;animation:in .2s ease-out}
+.toast.bad{border-color:rgba(248,113,113,.45)}.toast.bad>span{color:#fecaca}
+.toast:not(:has(button)){padding-right:14px}
+.toast button{display:flex;align-items:center;gap:6px;height:30px;padding:0 10px;border:0;border-radius:8px;background:rgba(255,255,255,.08);cursor:pointer;font-size:13px;font-weight:600;color:var(--acc)}
+.toast button svg{width:14px;height:14px}
+</style>
+    <div class="tb" id="tb">
+      <div class="dots">
+        <button class="dot p-twitch" data-dot="twitch" data-act="settings"></button>
+        <button class="dot p-youtube" data-dot="youtube" data-act="settings"></button>
+        <button class="dot p-kick" data-dot="kick" data-act="settings"></button>
+        <button class="dot p-tiktok" data-dot="tiktok" data-act="settings"></button>
+      </div>
+      <button class="demo-pill" id="demoPill" data-act="demo" title="Detener demo" hidden><i data-lucide="square"></i>Demo</button>
+      <span class="sepv"></span>
+      <button class="ib" id="giftBtn" data-act="gifts" title="Panel de apoyos"><i data-lucide="gift"></i><span class="cnt" id="giftCnt"></span></button>
+      <button class="ib" data-act="raffle" title="Sorteo multiplataforma"><i data-lucide="ticket"></i></button>
+      <button class="ib" data-act="settings" title="Configuración"><i data-lucide="settings-2"></i></button>
+    </div>
+    <div class="tl" id="tl">
+      <button class="ib" data-act="clear" title="Limpiar chat" aria-label="Limpiar chat"><i data-lucide="brush-cleaning"></i></button>
+    </div>
+  </main>
+
+<style>
+.gifts{position:relative;height:100%;display:flex;flex-direction:column;background:rgba(10,11,15,.7);border-left:1px solid var(--line);overflow:hidden}
+.no-gifts .gifts{display:none}
+.gh{display:flex;align-items:center;justify-content:space-between;padding:16px 14px 10px 18px}
+.gh h2{margin:0;font-size:18px;font-weight:700;letter-spacing:-.01em}
+.gh small{color:var(--mute);font-size:13px}
+.gstats{display:grid;grid-template-columns:1fr 1fr;gap:8px;padding:0 14px 12px}
+.gs{display:flex;align-items:center;gap:9px;padding:9px 10px;border-radius:12px;background:var(--pcs);border:1px solid var(--line)}
+.gs i{flex:none;width:16px;height:16px;color:var(--pc)}
+.gs b{display:block;font:600 14px/1.1 "Geist Mono",monospace}
+.gs small{color:var(--mute);font-size:11.5px}
+.glist,.tlist{flex:1;overflow-y:auto;padding:4px 14px 18px;display:flex;flex-direction:column;gap:8px}
+.tlist,.gifts.top .glist{display:none}.gifts.top .tlist{display:flex}
+.gtabs{display:flex;gap:4px;margin:0 14px 10px;padding:3px;border-radius:11px;background:rgba(255,255,255,.04);border:1px solid var(--line)}
+.gtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;height:30px;border:0;border-radius:8px;background:transparent;color:var(--mute);font-size:13px;font-weight:600;cursor:pointer}
+.gtabs button svg{width:14px;height:14px}
+.gtabs button.on{background:rgba(255,255,255,.09);color:var(--ink)}
+.rk{display:grid;grid-template-columns:22px 30px minmax(0,1fr);align-items:center;gap:10px;padding:8px 10px;border-radius:12px;background:rgba(255,255,255,.03);border:1px solid var(--line);animation:in .2s ease-out}
+.rk .n{font:700 13px "Geist Mono",monospace;color:var(--dim);text-align:center}
+.rk:nth-child(1) .n{color:#fbbf24}.rk:nth-child(2) .n{color:#cbd5e1}.rk:nth-child(3) .n{color:#d97706}
+.rk:nth-child(1){border-color:rgba(251,191,36,.35);background:linear-gradient(90deg,rgba(251,191,36,.1),rgba(255,255,255,.02))}
+.rp{width:30px;height:30px;border-radius:9px;display:grid;place-items:center;padding:7px;background:var(--pcs);color:var(--pc);border:1px solid var(--pcb)}
+.rk b{display:block;font-weight:650;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rk small{color:var(--mute);font-size:12px}
+.gempty{margin:auto 8px;text-align:center;color:var(--dim);font-size:14px}
+.g{position:relative;display:grid;grid-template-columns:48px minmax(0,1fr) auto;gap:4px 12px;align-items:center;padding:10px 12px;border-radius:16px;background:linear-gradient(135deg,var(--pcs),rgba(255,255,255,.015) 65%);border:1px solid var(--pcb);animation:in .25s ease-out}
+.gi{position:relative;width:48px;height:48px;border-radius:13px;display:grid;place-items:center;background:var(--pcs);color:var(--pc)}
+.gi>img{width:40px;height:40px;object-fit:contain}
+.gi>img+.fb{display:none}
+.fb{display:grid;place-items:center}
+.gi .emo{font-size:28px;line-height:1;font-family:"Apple Color Emoji","Segoe UI Emoji","Noto Color Emoji",sans-serif}
+.gi .q{position:absolute;left:-6px;top:-7px;min-width:22px;height:18px;padding:0 5px;border-radius:9px;background:var(--pc);color:#06070a;font:700 10.5px/18px "Geist Mono",monospace;text-align:center;box-shadow:0 0 0 2px #0d0f14}
+.gi svg.lucide{width:22px;height:22px}
+.gp{position:absolute;right:-5px;bottom:-5px;width:18px;height:18px;padding:3px;border-radius:6px;background:#0d0f14;color:var(--pc);border:1px solid var(--pcb)}
+.gu{display:flex;align-items:center;gap:6px;font-weight:650}
+.gu span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.gu img{flex:none;width:18px;height:18px;border-radius:50%;object-fit:cover}
+.gt{color:var(--mute);font-size:13.5px;line-height:1.35}
+.ga{display:flex;align-items:center;gap:4px;font:600 15px "Geist Mono",monospace;color:var(--pc);white-space:nowrap}
+.ga svg{width:14px;height:14px}.ga small{font:500 11px Geist,sans-serif;color:var(--mute)}
+.gm{grid-column:2/-1;font-size:14px;line-height:1.4;padding:6px 10px;margin-top:4px;border-radius:10px;background:rgba(0,0,0,.25);overflow-wrap:anywhere}
+.g time{position:absolute;top:8px;right:12px;font:500 10.5px "Geist Mono",monospace;color:var(--dim)}
+.g:has(.ga) time{display:none}
+@media (max-width:760px){
+  .app,.no-gifts .app{grid-template-columns:minmax(0,1fr)}
+  .gifts{position:fixed;top:0;right:0;bottom:0;width:min(340px,88vw);z-index:30;background:rgba(10,11,15,.96);box-shadow:-20px 0 50px rgba(0,0,0,.5)}
+}
+</style>
+  <aside class="gifts" id="gifts">
+    <div class="gh">
+      <div><h2>Apoyos</h2><small id="gcount">0 eventos</small></div>
+      <button class="ib" data-act="gifts" title="Ocultar panel"><i data-lucide="panel-right-close"></i></button>
+    </div>
+    <div class="gstats" id="gstats"></div>
+    <div class="gtabs" role="tablist">
+      <button class="on" data-act="gtab" data-t="recent" role="tab"><i data-lucide="gift"></i>Recientes</button>
+      <button data-act="gtab" data-t="top" role="tab"><i data-lucide="trophy"></i>Top fans</button>
+    </div>
+    <div class="glist" id="glist"><div class="gempty" id="gempty">Aquí aparecen bits, subs, Super Chats, membresías, Kicks y regalos de TikTok con quién los mandó.</div></div>
+    <div class="tlist" id="tlist"></div>
+  </aside>
+</div>
+
+<style>
+.scrim{position:fixed;inset:0;z-index:39;background:rgba(0,0,0,.45);opacity:0;pointer-events:none;transition:opacity .25s}
+.scrim.open{opacity:1;pointer-events:auto}
+.drawer{position:fixed;top:10px;right:10px;bottom:10px;z-index:40;width:min(410px,calc(100% - 20px));display:flex;flex-direction:column;background:rgba(13,15,20,.95);backdrop-filter:blur(22px);border:1px solid var(--line2);border-radius:22px;box-shadow:0 30px 80px rgba(0,0,0,.6);transform:translateX(calc(100% + 24px));transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.drawer.open{transform:none}
+.dh{display:flex;align-items:center;justify-content:space-between;padding:18px 14px 8px 20px}
+.dh h2{margin:0;font-size:20px;font-weight:700;letter-spacing:-.01em}
+.db{flex:1;overflow-y:auto;padding:0 20px 20px}
+.sec{padding:14px 0;border-bottom:1px solid var(--line)}
+.sec:last-child{border:0}
+.sec h3{margin:4px 0 12px;font-size:13px;font-weight:600;color:var(--mute)}
+.acc{display:grid;grid-template-columns:34px minmax(0,1fr);gap:8px 10px;align-items:start;margin-bottom:14px}
+.lbl{width:34px;height:40px;border-radius:10px;display:grid;place-items:center;padding:9px;background:var(--pcs);color:var(--pc);border:1px solid var(--pcb)}
+.fields{display:grid;gap:6px}
+.in{width:100%;height:40px;border-radius:10px;border:1px solid var(--line2);background:rgba(255,255,255,.035);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
+.in::placeholder{color:var(--dim)}
+.in:focus{outline:none;border-color:var(--acc);box-shadow:0 0 0 3px rgba(94,234,212,.14)}
+.stl{font-size:12.5px;color:var(--dim)}
+.stl[data-s=on]{color:#4ade80}.stl[data-s=error]{color:#f87171}.stl[data-s=connecting]{color:#fbbf24}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{display:inline-flex;align-items:center;gap:8px;height:38px;padding:0 14px 0 12px;border-radius:999px;border:1px solid var(--line2);background:transparent;color:var(--mute);cursor:pointer;font-weight:550}
+.chip i{width:15px;height:15px;color:var(--dim)}
+.chip.on{color:var(--ink);background:var(--pcs);border-color:var(--pcb)}
+.chip.on i{color:var(--pc)}
+.opt{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:44px}
+.opt span{font-size:15px}.opt small{color:var(--dim);font-size:12.5px;margin-left:6px}
+.sw{appearance:none;flex:none;width:42px;height:24px;border-radius:99px;background:rgba(255,255,255,.12);position:relative;cursor:pointer;transition:background .2s;margin:0}
+.sw::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#cfd4dd;transition:transform .2s}
+.sw:checked{background:var(--acc)}.sw:checked::after{transform:translateX(18px);background:#05201c}
+.sw:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+input[type=range]{appearance:none;width:140px;height:4px;border-radius:4px;background:rgba(255,255,255,.14);margin:0}
+input[type=range]::-webkit-slider-thumb{appearance:none;width:18px;height:18px;border-radius:50%;background:var(--acc);border:3px solid #0d0f14;cursor:pointer}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;height:40px;padding:0 15px;border-radius:11px;border:1px solid var(--line2);background:rgba(255,255,255,.05);cursor:pointer;font-size:14px;font-weight:550}
+.btn:hover{background:rgba(255,255,255,.09)}
+.btn svg{width:16px;height:16px}
+.btn.pri{background:var(--acc);border-color:transparent;color:#05201c;font-weight:650}
+.btn.pri:hover{filter:brightness(1.08)}
+.btn.dan{color:#fca5a5;border-color:rgba(248,113,113,.3)}
+.btn.sm{height:32px;padding:0 11px;font-size:13px}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.full{width:100%}
+details{margin-top:6px;font-size:13.5px;color:var(--mute)}
+details summary{cursor:pointer;color:var(--ink);font-weight:550;padding:6px 0}
+details p{margin:6px 0 10px}
+details code{font-family:"Geist Mono",monospace;font-size:12.5px;color:var(--ink);background:rgba(255,255,255,.06);padding:1px 5px;border-radius:5px;overflow-wrap:anywhere}
+.mentionw{margin:2px 0 6px}
+.adv{margin:0 0 12px}.adv .fields{gap:8px}
+.fl{font-size:12.5px;color:var(--mute);margin-top:4px}
+.drawer.left{left:10px;right:auto;transform:translateX(calc(-100% - 24px))}
+.drawer.left.open{transform:none}
+.btns{display:flex;gap:6px;flex-wrap:wrap}
+.btn[disabled]{opacity:.5;cursor:default}
+.btn[hidden]{display:none}
+.note{font-size:13.5px;color:var(--mute);line-height:1.45;margin:0 0 10px}
+.note b{color:var(--ink)}
+.rf{position:absolute;inset:0;z-index:15;pointer-events:none;display:grid;justify-items:center;align-content:start;padding-top:62px}
+.rf[hidden]{display:none}
+.rf-open{pointer-events:auto;cursor:pointer;display:flex;align-items:center;gap:14px;padding:10px 18px 10px 10px;border-radius:18px;background:rgba(22,17,5,.94);border:1px solid rgba(251,191,36,.45);box-shadow:0 14px 40px rgba(0,0,0,.45);animation:pop .3s cubic-bezier(.2,1.4,.4,1);max-width:calc(100% - 28px)}
+.obs .rf-open{cursor:default}
+.rf-open .tk{flex:none;width:42px;height:42px;border-radius:12px;background:rgba(251,191,36,.16);color:#fbbf24;display:grid;place-items:center}
+.rf-open b{display:block;font-size:15px}
+.rf-open code,.rfp code{font:600 .95em "Geist Mono",monospace;color:#fbbf24;background:rgba(251,191,36,.12);padding:1px 6px;border-radius:6px}
+.rf-open small{display:block;color:#d6c28f;font-size:12.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.rf-n{flex:none;font:700 26px "Geist Mono",monospace;color:#fbbf24;text-align:center;line-height:1}
+.rf-n small{font:500 10px Geist,sans-serif;color:#d6c28f;display:block;margin-top:3px}
+.rf.big{align-content:center;padding:0;background:rgba(5,6,9,.6);backdrop-filter:blur(3px);pointer-events:auto}
+body.transparent .rf.big{background:transparent;backdrop-filter:none}
+.rf canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:2}
+.rf-card{position:relative;width:min(440px,calc(100% - 28px));padding:20px;border-radius:24px;background:rgba(14,16,21,.97);border:1px solid rgba(251,191,36,.4);box-shadow:0 30px 80px rgba(0,0,0,.6);text-align:center;animation:pop .35s cubic-bezier(.2,1.4,.4,1)}
+.rf-card h3{display:flex;align-items:center;justify-content:center;gap:8px;margin:0 0 14px;font-size:12.5px;letter-spacing:.1em;text-transform:uppercase;color:#fbbf24}
+.rf-card h3 svg{width:16px;height:16px}
+.reel{position:relative;height:192px;overflow:hidden;border-radius:16px;background:rgba(255,255,255,.03);-webkit-mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent);mask-image:linear-gradient(transparent,#000 28%,#000 72%,transparent)}
+.reel::before{content:"";position:absolute;left:8px;right:8px;top:64px;height:64px;border-radius:12px;border:2px solid rgba(251,191,36,.65);background:rgba(251,191,36,.08)}
+.ri{height:64px;display:flex;align-items:center;justify-content:center;gap:10px;font-size:22px;font-weight:700;padding:0 16px;white-space:nowrap;overflow:hidden}
+.ri i{flex:none;width:22px;height:22px;color:var(--pc)}
+.ri span{overflow:hidden;text-overflow:ellipsis}
+.win-name{display:flex;align-items:center;justify-content:center;gap:12px;margin:4px 0 6px;font-size:clamp(28px,6vw,42px);font-weight:750;letter-spacing:-.02em;line-height:1.1;overflow-wrap:anywhere}
+.win-name i{flex:none;width:30px;height:30px;color:var(--pc)}
+.win-sub{color:var(--mute);font-size:13.5px}
+.win-said{display:grid;gap:6px;margin-top:14px;text-align:left}
+.win-said:empty{display:none}
+.win-said p{margin:0 0 2px;font-size:11.5px;letter-spacing:.06em;text-transform:uppercase;color:#d6c28f}
+.win-said div{padding:8px 12px;border-radius:12px;background:rgba(251,191,36,.08);border:1px solid rgba(251,191,36,.25);font-size:15px;overflow-wrap:anywhere;animation:in .2s ease-out}
+.rf-acts{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;margin-top:16px}
+.rfp .big{font:700 44px/1 "Geist Mono",monospace;color:#fbbf24}
+.rfp .pc{display:flex;gap:6px;flex-wrap:wrap;margin:10px 0 4px}
+.rfp .pc span{display:inline-flex;align-items:center;gap:6px;height:26px;padding:0 9px;border-radius:99px;background:var(--pcs);border:1px solid var(--pcb);font:600 12.5px "Geist Mono",monospace}
+.rfp .pc i{display:block;width:12px;height:12px;color:var(--pc)}
+.ppl{display:grid;gap:4px;margin-top:10px;max-height:min(46vh,420px);overflow-y:auto}
+.ppl div{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:10px;background:rgba(255,255,255,.03);font-size:14px;animation:in .2s ease-out}
+.ppl i{flex:none;display:block;width:14px;height:14px;color:var(--pc)}
+.ppl span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ppl em{font:600 11.5px "Geist Mono",monospace;font-style:normal;color:#fbbf24}
+.steps{margin:0 0 14px;padding-left:20px;color:var(--mute);font-size:13.5px;line-height:1.5}
+.steps li{margin-bottom:4px}
+.warn{position:fixed;left:12px;bottom:12px;z-index:50;max-width:min(460px,calc(100% - 24px));padding:12px 14px;border-radius:14px;background:#2a1d08;border:1px solid rgba(251,191,36,.4);color:#fde68a;font-size:14px;line-height:1.4}
+</style>
+<div class="scrim" id="scrim" data-act="close"></div>
+<aside class="drawer" id="drawer" aria-label="Configuración">
+  <div class="dh"><h2>Configuración</h2><button class="ib" data-act="close" title="Cerrar"><i data-lucide="x"></i></button></div>
+  <div class="db">
+    <section class="sec">
+      <h3>Cuentas</h3>
+      <div class="acc p-twitch"><span class="lbl" data-g="twitch"></span><div class="fields">
+        <input class="in" data-k="twitch" placeholder="Usuario de Twitch" autocomplete="off" spellcheck="false">
+        <div class="stl" data-st="twitch"></div></div></div>
+      <div class="acc p-youtube"><span class="lbl" data-g="youtube"></span><div class="fields">
+        <input class="in" data-k="yt" placeholder="@canal de YouTube" autocomplete="off" spellcheck="false">
+        <div class="stl" data-st="youtube"></div></div></div>
+      <div class="acc p-kick"><span class="lbl" data-g="kick"></span><div class="fields">
+        <input class="in" data-k="kick" placeholder="Usuario de Kick" autocomplete="off" spellcheck="false">
+        <div class="stl" data-st="kick"></div></div></div>
+      <div class="acc p-tiktok"><span class="lbl" data-g="tiktok"></span><div class="fields">
+        <input class="in" data-k="tiktok" placeholder="Usuario de TikTok" autocomplete="off" spellcheck="false">
+        <div class="stl" data-st="tiktok"></div></div></div>
+      <details class="adv"><summary>Avanzado</summary>
+        <div class="fields">
+          <span class="fl">Puente local (para TikTok, y para Kick si no conecta solo)</span>
+          <input class="in" data-k="ttWs" placeholder="ws://localhost:21213" autocomplete="off" spellcheck="false">
+          <span class="fl">ID del chatroom de Kick (casi nunca hace falta)</span>
+          <input class="in" data-k="kickId" placeholder="Se detecta solo" inputmode="numeric" autocomplete="off">
+        </div>
+      </details>
+      <button class="btn pri full" data-act="connect"><i data-lucide="plug"></i>Guardar y conectar</button>
+      <details>
+        <summary>¿Cómo conecto cada plataforma?</summary>
+        <p><b>Twitch</b>: solo el usuario. Se conecta en modo lectura, sin iniciar sesión.</p>
+        <p><b>YouTube</b>: solo tu @canal. La app encuentra tu directo sola; si no estás en vivo, espera y reintenta. También acepta la URL de un directo.</p>
+        <p><b>Kick</b>: solo el usuario. La app Multichat busca tu canal y se conecta sola.</p>
+        <p><b>TikTok</b>: solo el usuario. Tienes que estar en vivo; si no, la app espera y reintenta.</p>
+        <p><b>OBS</b>: agrega una fuente de navegador con <code>http://127.0.0.1:21213</code> mientras la app está abierta.</p>
+      </details>
+    </section>
+    <section class="sec">
+      <h3>Filtro</h3>
+      <div class="chips" id="chips"></div>
+    </section>
+    <section class="sec">
+      <h3>Ajustes</h3>
+      <label class="opt"><span>Plataforma</span><input type="checkbox" class="sw" data-k="showPf"></label>
+      <label class="opt"><span>Insignias de usuario</span><input type="checkbox" class="sw" data-k="badges"></label>
+      <label class="opt"><span>Emotes 7TV / BTTV / FFZ</span><input type="checkbox" class="sw" data-k="emotes"></label>
+      <label class="opt"><span>Resaltar menciones</span><input type="checkbox" class="sw" data-k="mentions"></label>
+      <input class="in mentionw" data-k="mentionWords" placeholder="Palabras extra, separadas por coma" autocomplete="off">
+      <label class="opt"><span>Mostrar hora</span><input type="checkbox" class="sw" data-k="showTime"></label>
+      <label class="opt"><span>Reloj de 24 horas</span><input type="checkbox" class="sw" data-k="clock24"></label>
+      <label class="opt"><span>Tamaño de texto<small id="sizev">16px</small></span><input type="range" min="12" max="30" step="1" data-k="size"></label>
+      <label class="opt"><span>Panel de apoyos</span><input type="checkbox" class="sw" data-k="giftsPanel"></label>
+      <label class="opt"><span>Fondo transparente<small>OBS</small></span><input type="checkbox" class="sw" data-k="transparent"></label>
+    </section>
+    <section class="sec">
+      <h3>Sonidos de alerta</h3>
+      <label class="opt"><span>Sonar con cada apoyo</span><input type="checkbox" class="sw" data-k="sound"></label>
+      <label class="opt"><span>Volumen</span><input type="range" min="0" max="1" step="0.05" data-k="volume"></label>
+      <div class="opt"><span id="sndName">Sonido incluido</span>
+        <span style="display:flex;gap:6px">
+          <button class="btn sm" data-act="test"><i data-lucide="volume-2"></i>Probar</button>
+          <button class="btn sm" data-act="addsnd"><i data-lucide="plus"></i>Agregar</button>
+          <button class="btn sm" data-act="rmsnd" id="rmsnd" hidden><i data-lucide="x"></i></button>
+        </span></div>
+      <input type="file" id="sndFile" accept="audio/*" hidden>
+    </section>
+    <section class="sec">
+      <h3>Acciones</h3>
+      <div class="grid2">
+        <button class="btn" data-act="demo" id="demoBtn"><i data-lucide="play"></i>Ver demo</button>
+        <button class="btn" data-act="clearGifts"><i data-lucide="gift"></i>Limpiar apoyos</button>
+      </div>
+      <button class="btn full" style="margin-top:8px" data-act="forget"><i data-lucide="user-x"></i>Olvidar cuentas</button>
+      <button class="btn dan full" style="margin-top:8px" data-act="clear"><i data-lucide="brush-cleaning"></i>Limpiar chat</button>
+    </section>
+  </div>
+</aside>
+<aside class="drawer left" id="rfDrawer" aria-label="Sorteo multiplataforma">
+  <div class="dh"><h2>Sorteo multiplataforma</h2><button class="ib" data-act="close" title="Cerrar"><i data-lucide="x"></i></button></div>
+  <div class="db rfp" id="rfBody"></div>
+</aside>
+
+<script>
+/* Íconos de Lucide (ISC) incluidos aquí para no depender de internet */
+window.lucide={_i:{"brush-cleaning": "<path d=\"m16 22-1-4\"/><path d=\"M19 13.99a1 1 0 0 0 1-1V12a2 2 0 0 0-2-2h-3a1 1 0 0 1-1-1V4a2 2 0 0 0-4 0v5a1 1 0 0 1-1 1H6a2 2 0 0 0-2 2v.99a1 1 0 0 0 1 1\"/><path d=\"M5 14h14l1.973 6.767A1 1 0 0 1 20 22H4a1 1 0 0 1-.973-1.233z\"/><path d=\"m8 22 1-4\"/>", "send": "<path d=\"M14.536 21.686a.5.5 0 0 0 .937-.024l6.5-19a.496.496 0 0 0-.635-.635l-19 6.5a.5.5 0 0 0-.024.937l7.93 3.18a2 2 0 0 1 1.112 1.11z\"/><path d=\"m21.854 2.147-10.94 10.939\"/>", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\"/><path d=\"M7 11V7a5 5 0 0 1 10 0v4\"/>", "ticket": "<path d=\"M2 9a3 3 0 0 1 0 6v2a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-2a3 3 0 0 1 0-6V7a2 2 0 0 0-2-2H4a2 2 0 0 0-2 2Z\"/><path d=\"M13 5v2\"/><path d=\"M13 17v2\"/><path d=\"M13 11v2\"/>", "trophy": "<path d=\"M6 9H4.5a2.5 2.5 0 0 1 0-5H6\"/><path d=\"M18 9h1.5a2.5 2.5 0 0 0 0-5H18\"/><path d=\"M4 22h16\"/><path d=\"M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22\"/><path d=\"M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22\"/><path d=\"M18 2H6v7a6 6 0 0 0 12 0V2Z\"/>", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\"/><path d=\"M3 3v5h5\"/>", "undo-2": "<path d=\"M9 14 4 9l5-5\"/><path d=\"M4 9h10.5a5.5 5.5 0 0 1 5.5 5.5a5.5 5.5 0 0 1-5.5 5.5H11\"/>", "arrow-down": "<path d=\"M12 5v14\"/><path d=\"m19 12-7 7-7-7\"/>", "badge-check": "<path d=\"M3.85 8.62a4 4 0 0 1 4.78-4.77 4 4 0 0 1 6.74 0 4 4 0 0 1 4.78 4.78 4 4 0 0 1 0 6.74 4 4 0 0 1-4.77 4.78 4 4 0 0 1-6.75 0 4 4 0 0 1-4.78-4.77 4 4 0 0 1 0-6.76Z\"/><path d=\"m9 12 2 2 4-4\"/>", "circle-dollar-sign": "<circle cx=\"12\" cy=\"12\" r=\"10\"/><path d=\"M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8\"/><path d=\"M12 18V6\"/>", "coins": "<circle cx=\"8\" cy=\"8\" r=\"6\"/><path d=\"M18.09 10.37A6 6 0 1 1 10.34 18\"/><path d=\"M7 6h1v4\"/><path d=\"m16.71 13.88.7.71-2.82 2.82\"/>", "crown": "<path d=\"M11.562 3.266a.5.5 0 0 1 .876 0L15.39 8.87a1 1 0 0 0 1.516.294L21.183 5.5a.5.5 0 0 1 .798.519l-2.834 10.246a1 1 0 0 1-.956.734H5.81a1 1 0 0 1-.957-.734L2.02 6.02a.5.5 0 0 1 .798-.519l4.276 3.664a1 1 0 0 0 1.516-.294z\"/><path d=\"M5 21h14\"/>", "gem": "<path d=\"M6 3h12l4 6-10 13L2 9Z\"/><path d=\"M11 3 8 9l4 13 4-13-3-6\"/><path d=\"M2 9h20\"/>", "gift": "<rect x=\"3\" y=\"8\" width=\"18\" height=\"4\" rx=\"1\"/><path d=\"M12 8v13\"/><path d=\"M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7\"/><path d=\"M7.5 8a2.5 2.5 0 0 1 0-5A4.8 8 0 0 1 12 8a4.8 8 0 0 1 4.5-5 2.5 2.5 0 0 1 0 5\"/>", "heart": "<path d=\"M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z\"/>", "megaphone": "<path d=\"m3 11 18-5v12L3 14v-3z\"/><path d=\"M11.6 16.8a3 3 0 1 1-5.8-1.6\"/>", "panel-right-close": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/><path d=\"M15 3v18\"/><path d=\"m8 9 3 3-3 3\"/>", "play": "<polygon points=\"6 3 20 12 6 21 6 3\"/>", "plug": "<path d=\"M12 22v-5\"/><path d=\"M9 8V2\"/><path d=\"M15 8V2\"/><path d=\"M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z\"/>", "plus": "<path d=\"M5 12h14\"/><path d=\"M12 5v14\"/>", "settings-2": "<path d=\"M20 7h-9\"/><path d=\"M14 17H5\"/><circle cx=\"17\" cy=\"17\" r=\"3\"/><circle cx=\"7\" cy=\"7\" r=\"3\"/>", "shield": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\"/>", "sparkles": "<path d=\"M9.937 15.5A2 2 0 0 0 8.5 14.063l-6.135-1.582a.5.5 0 0 1 0-.962L8.5 9.936A2 2 0 0 0 9.937 8.5l1.582-6.135a.5.5 0 0 1 .963 0L14.063 8.5A2 2 0 0 0 15.5 9.937l6.135 1.581a.5.5 0 0 1 0 .964L15.5 14.063a2 2 0 0 0-1.437 1.437l-1.582 6.135a.5.5 0 0 1-.963 0z\"/><path d=\"M20 3v4\"/><path d=\"M22 5h-4\"/><path d=\"M4 17v2\"/><path d=\"M5 18H3\"/>", "square": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\"/>", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.123 2.123 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.123 2.123 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.122 2.122 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.122 2.122 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.122 2.122 0 0 0 1.597-1.16z\"/>", "sticker": "<path d=\"M15.5 3H5a2 2 0 0 0-2 2v14c0 1.1.9 2 2 2h14a2 2 0 0 0 2-2V8.5L15.5 3Z\"/><path d=\"M14 3v4a2 2 0 0 0 2 2h4\"/><path d=\"M8 13h.01\"/><path d=\"M16 13h.01\"/><path d=\"M10 16s.8 1 2 1c1.3 0 2-1 2-1\"/>", "trash-2": "<path d=\"M3 6h18\"/><path d=\"M19 6v14c0 1-1 2-2 2H7c-1 0-2-1-2-2V6\"/><path d=\"M8 6V4c0-1 1-2 2-2h4c1 0 2 1 2 2v2\"/><line x1=\"10\" x2=\"10\" y1=\"11\" y2=\"17\"/><line x1=\"14\" x2=\"14\" y1=\"11\" y2=\"17\"/>", "user-x": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><line x1=\"17\" x2=\"22\" y1=\"8\" y2=\"13\"/><line x1=\"22\" x2=\"17\" y1=\"8\" y2=\"13\"/>", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\"/><circle cx=\"9\" cy=\"7\" r=\"4\"/><path d=\"M22 21v-2a4 4 0 0 0-3-3.87\"/><path d=\"M16 3.13a4 4 0 0 1 0 7.75\"/>", "video": "<path d=\"m16 13 5.223 3.482a.5.5 0 0 0 .777-.416V7.87a.5.5 0 0 0-.752-.432L16 10.5\"/><rect x=\"2\" y=\"6\" width=\"14\" height=\"12\" rx=\"2\"/>", "volume-2": "<path d=\"M11 4.702a.705.705 0 0 0-1.203-.498L6.413 7.587A1.4 1.4 0 0 1 5.416 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.416a1.4 1.4 0 0 1 .997.413l3.383 3.384A.705.705 0 0 0 11 19.298z\"/><path d=\"M16 9a5 5 0 0 1 0 6\"/><path d=\"M19.364 18.364a9 9 0 0 0 0-12.728\"/>", "x": "<path d=\"M18 6 6 18\"/><path d=\"m6 6 12 12\"/>", "zap": "<path d=\"M4 14a1 1 0 0 1-.78-1.63l9.9-10.2a.5.5 0 0 1 .86.46l-1.92 6.02A1 1 0 0 0 13 10h7a1 1 0 0 1 .78 1.63l-9.9 10.2a.5.5 0 0 1-.86-.46l1.92-6.02A1 1 0 0 0 11 14z\"/>"},createIcons(){document.querySelectorAll('i[data-lucide]').forEach(el=>{const n=el.getAttribute('data-lucide'),b=this._i[n];if(!b)return;
+  const s=document.createElementNS('http://www.w3.org/2000/svg','svg');s.setAttribute('viewBox','0 0 24 24');s.setAttribute('fill','none');s.setAttribute('stroke','currentColor');s.setAttribute('stroke-width','2');s.setAttribute('stroke-linecap','round');s.setAttribute('stroke-linejoin','round');s.setAttribute('class','lucide lucide-'+n);s.innerHTML=b;el.replaceWith(s)})}};
+</script>
+<script>
+{
+const $=s=>document.querySelector(s), $$=s=>document.querySelectorAll(s);
+const PL=['twitch','youtube','kick','tiktok'];
+const NAME={twitch:'Twitch',youtube:'YouTube',kick:'Kick',tiktok:'TikTok'};
+const GLYPH={
+  twitch:'<svg viewBox="0 0 24 24"><path d="M4.3 2 3 5.4V19h4.6v2.5h2.6l2.5-2.5h3.7l4.6-4.6V2H4.3Zm14.9 11.5-2.8 2.8H12l-2.5 2.5v-2.5H5.6V3.8h13.6v9.7ZM15.6 7.1h-1.8v5h1.8v-5Zm-4.9 0H8.9v5h1.8v-5Z"/></svg>',
+  youtube:'<svg viewBox="0 0 24 24"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8ZM9.8 15V9l5.8 3-5.8 3Z"/></svg>',
+  kick:'<svg viewBox="0 0 24 24"><path d="M3 3h6.5v5H11V6h2V3h7v6.5h-2.2v2H15.6v1h2.2v2H20V21h-7v-3h-2v-2H9.5v5H3V3Z"/></svg>',
+  tiktok:'<svg viewBox="0 0 24 24"><path d="M16.6 2.5c.4 2.4 1.9 4 4.4 4.2V10c-1.6.1-3-.4-4.3-1.3v6c0 3.6-2.6 6.3-6.1 6.3A6 6 0 0 1 4.5 15c0-3.7 3.1-6.5 6.9-6v3.5a2.7 2.7 0 0 0-3.5 2.5 2.6 2.6 0 0 0 2.6 2.7c1.6 0 2.7-1.1 2.7-3V2.5h3.4Z"/></svg>'
+};
+$$('[data-g]').forEach(e=>e.innerHTML=GLYPH[e.dataset.g]);
+$$('[data-dot]').forEach(e=>e.innerHTML=GLYPH[e.dataset.dot]);
+
+/* Íconos Lucide: se generan una vez y se reusan como texto (rápido) */
+const ICN=['gift','zap','star','users','crown','coins','sticker','circle-dollar-sign','shield','gem','video','badge-check','sparkles','heart','megaphone','ticket','trophy','lock','send','rotate-ccw','undo-2','brush-cleaning','x','plug'];
+const IC={};
+if(window.lucide){
+  const box=document.createElement('div');box.hidden=true;
+  box.innerHTML=ICN.map(n=>`<i data-lucide="${n}"></i>`).join('');
+  document.body.appendChild(box);lucide.createIcons();
+  [...box.children].forEach((s,i)=>IC[ICN[i]]=s.outerHTML);box.remove();
+}
+const ic=n=>IC[n]||'';
+
+/* Configuración guardada */
+const DEF={twitch:'',kick:'',kickId:'',ytKey:'',yt:'',ytMin:6,tiktok:'',ttWs:'ws://localhost:21213',
+  filter:{twitch:true,youtube:true,kick:true,tiktok:true},showPf:true,badges:true,emotes:true,mentions:true,mentionWords:'',
+  showTime:true,clock24:true,size:16,giftsPanel:innerWidth>760,transparent:false,sound:true,volume:.6,
+  rfKw:'!sorteo',rfBonus:true};
+let cfg;
+const APPMODE=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+try{cfg={...DEF,...(APPMODE?{}:JSON.parse(localStorage.getItem('mc.cfg')||'{}'))};cfg.filter={...DEF.filter,...cfg.filter}}catch{cfg={...DEF,filter:{...DEF.filter}}}
+const OBS=!!window.obsstudio;if(OBS)document.body.classList.add('obs');
+let soundData='',soundName='';
+try{soundData=localStorage.getItem('mc.snd')||'';soundName=localStorage.getItem('mc.sndn')||''}catch{}
+const onApp=/^https?:$/.test(location.protocol)&&/^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+let saveT;
+const save=()=>{try{localStorage.setItem('mc.cfg',JSON.stringify(cfg))}catch{}
+  if(onApp){clearTimeout(saveT);saveT=setTimeout(()=>fetch('/config',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(cfg)}).catch(()=>{}),300)}};
+const ACC={twitch:'twitch',youtube:'yt',kick:'kick',tiktok:'tiktok'};
+const isOn=p=>!!String(cfg[ACC[p]]||'').trim();
+const anyOn=()=>PL.some(isOn);
+
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmtN=n=>Number(n||0).toLocaleString('es-MX');
+function fmtTime(ts){const d=new Date(ts);let h=d.getHours();const m=String(d.getMinutes()).padStart(2,'0');
+  if(cfg.clock24)return String(h).padStart(2,'0')+':'+m;const ap=h<12?'am':'pm';h=h%12||12;return h+':'+m+ap}
+const PAL=['#ff7a90','#ffb86b','#ffe17a','#9be37a','#5eead4','#7cc4ff','#a99bff','#f59bd8','#7af0c1','#ff9f7a','#c4b5fd','#fde68a'];
+function hashColor(s){let h=0;for(const c of String(s))h=(h*31+c.charCodeAt(0))|0;return PAL[Math.abs(h)%PAL.length]}
+function fixColor(hex,name){
+  if(!/^#[0-9a-f]{6}$/i.test(hex||''))return hashColor(name);
+  let r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  const l=.299*r+.587*g+.114*b;
+  if(l<120){const k=Math.min(.75,(120-l)/255+.3);r+=(255-r)*k;g+=(255-g)*k;b+=(255-b)*k}
+  return `rgb(${r|0},${g|0},${b|0})`;
+}
+async function getJSON(u){const r=await fetch(u);if(!r.ok){let m='HTTP '+r.status;try{const e=await r.json();m=e.error?.message||m}catch{}throw new Error(m)}return r.json()}
+
+/* Emotes de terceros */
+const emoteMap=new Map();let globalsOk=false;const roomsOk=new Set();
+const add7tv=l=>(l||[]).forEach(e=>{const h=e.data?.host;if(h)emoteMap.set(e.name,'https:'+h.url+'/2x.webp')});
+const addBttv=l=>(l||[]).forEach(e=>emoteMap.set(e.code,`https://cdn.betterttv.net/emote/${e.id}/2x`));
+const addFfz=s=>Object.values(s||{}).forEach(x=>(x.emoticons||[]).forEach(e=>{let u=e.urls['2']||e.urls['1'];if(u.startsWith('//'))u='https:'+u;emoteMap.set(e.name,u)}));
+function loadGlobals(){if(globalsOk)return;globalsOk=true;
+  getJSON('https://7tv.io/v3/emote-sets/global').then(d=>add7tv(d.emotes)).catch(()=>{});
+  getJSON('https://api.betterttv.net/3/cached/emotes/global').then(addBttv).catch(()=>{});
+  getJSON('https://api.frankerfacez.com/v1/set/global').then(d=>addFfz(d.sets)).catch(()=>{});}
+function loadRoom(id){if(!id||roomsOk.has(id))return;roomsOk.add(id);
+  getJSON('https://7tv.io/v3/users/twitch/'+id).then(d=>add7tv(d.emote_set?.emotes)).catch(()=>{});
+  getJSON('https://api.betterttv.net/3/cached/users/twitch/'+id).then(d=>{addBttv(d.channelEmotes);addBttv(d.sharedEmotes)}).catch(()=>{});
+  getJSON('https://api.frankerfacez.com/v1/room/id/'+id).then(d=>addFfz(d.sets)).catch(()=>{});}
+
+/* Texto: emotes, menciones */
+let mentionRe=null;
+function buildMention(){
+  const w=[cfg.twitch,cfg.kick,cfg.tiktok,cfg.yt.startsWith('@')?cfg.yt:'',...cfg.mentionWords.split(',')]
+    .map(s=>s.trim().replace(/^[@#]/,'')).filter(s=>s.length>1);
+  mentionRe=w.length?new RegExp('(^|[^\\w])@?('+w.map(x=>x.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')).join('|')+')(?!\\w)','i'):null;
+}
+const img=(u,n)=>`<img class="emote" src="${esc(u)}" alt="${esc(n)}" title="${esc(n)}" loading="lazy">`;
+function words(t){if(!t)return'';return t.split(/(\s+)/).map(w=>{
+  if(!w.trim())return w;
+  if(cfg.emotes&&emoteMap.has(w))return img(emoteMap.get(w),w);
+  if(w[0]==='@'&&w.length>1)return `<span class="at">${esc(w)}</span>`;
+  return esc(w)}).join('')}
+function twitchText(text,tag){
+  if(!tag)return words(text);
+  const ch=Array.from(text),rs=[];
+  tag.split('/').forEach(g=>{const[id,pos]=g.split(':');pos&&pos.split(',').forEach(p=>{const[s,e]=p.split('-').map(Number);rs.push([s,e,id])})});
+  rs.sort((a,b)=>a[0]-b[0]);let out='',i=0;
+  for(const[s,e,id]of rs){if(s<i)continue;out+=words(ch.slice(i,s).join(''));
+    out+=img(`https://static-cdn.jtvnw.net/emoticons/v2/${id}/default/dark/2.0`,ch.slice(s,e+1).join(''));i=e+1}
+  return out+words(ch.slice(i).join(''));
+}
+function kickText(t){let out='',i=0;
+  t.replace(/\[emote:(\d+):([^\]]*)\]/g,(m,id,n,off)=>{out+=words(t.slice(i,off))+img(`https://files.kick.com/emotes/${id}/fullsize`,n);i=off+m.length;return m});
+  return out+words(t.slice(i))}
+
+/* Insignias */
+const BD={broadcaster:['video','Streamer','#ff6b81'],moderator:['shield','Moderador','#4ade80'],vip:['gem','VIP','#f472b6'],
+  subscriber:['star','Suscriptor','#b48cff'],founder:['crown','Fundador','#fbbf24'],og:['crown','OG','#fbbf24'],
+  verified:['badge-check','Verificado','#60a5fa'],gifter:['gift','Regala subs','#fb923c'],member:['star','Miembro','#22c55e']};
+const badgeHtml=b=>(b||[]).map(k=>{const d=BD[k];return d?`<span class="bd" title="${d[1]}" style="color:${d[2]};background:${d[2]}26">${ic(d[0])}</span>`:''}).join('');
+
+/* Chat: render por lotes con requestAnimationFrame */
+const list=$('#list'),MAX=300;let pending=[],raf=0,stuck=true,unseen=0;
+function pushMsg(m){m.men=!!(cfg.mentions&&mentionRe&&mentionRe.test(m.raw||''));rfSeen(m);pending.push(m);if(!raf)raf=requestAnimationFrame(flush)}
+const rowHtml=m=>`<div class="m p-${m.p}${m.men?' men':''}${m.act?' act':''}${m.win?' win':''}" data-u="${esc(m.uid||String(m.user).toLowerCase())}"${m.id?` data-id="${esc(m.id)}"`:''}><span class="t">${fmtTime(m.ts||Date.now())}</span><span class="pf" title="${NAME[m.p]}">${GLYPH[m.p]}</span><span class="b">${badgeHtml(m.badges)}<span class="u" style="color:${m.color}">${esc(m.user)}</span><span class="sep">${m.act?' ':': '}</span><span class="tx">${m.html}</span></span></div>`;
+function flush(){
+  raf=0;if(!pending.length)return;
+  const n=pending.length;list.insertAdjacentHTML('beforeend',pending.map(rowHtml).join(''));pending=[];
+  $('#empty').hidden=true;
+  let extra=list.childElementCount-(stuck?MAX:MAX*3);while(extra-->0)list.firstElementChild.remove();
+  if(stuck)list.scrollTop=list.scrollHeight;else{unseen+=n;pill()}
+}
+function pill(){const p=$('#newpill');p.hidden=stuck||!unseen;$('#newn').textContent=unseen>99?'99+':unseen}
+list.addEventListener('scroll',()=>{const near=list.scrollHeight-list.scrollTop-list.clientHeight<70;if(near!==stuck){stuck=near;if(stuck)unseen=0;pill()}},{passive:true});
+$('#newpill').onclick=()=>{stuck=true;unseen=0;list.scrollTop=list.scrollHeight;pill()};
+const delId=id=>{if(id)list.querySelector(`[data-id="${CSS.escape(String(id))}"]`)?.remove()};
+
+/* Apoyos */
+const glist=$('#glist'),UNIT={twitch:'bits',youtube:'pagados',kick:'kicks',tiktok:'diamantes'};
+const tot={twitch:0,youtube:0,kick:0,tiktok:0};let gTotal=0,gUnseen=0,lastSnd=0,gtab='recent',topT=0;
+const sup=new Map();  /* quién apoya: plataforma:usuario → {n apoyos, add cantidad} */
+const pkey=(p,u)=>p+':'+String(u||'').toLowerCase();
+/* Imagen del bit según la cantidad (como se ve en Twitch) */
+const cheerImg=b=>`https://d3aqoihi2n8ty8.cloudfront.net/actions/cheer/dark/animated/${b>=10000?10000:b>=5000?5000:b>=1000?1000:b>=100?100:1}/3.gif`;
+/* Si un regalo no trae imagen, se usa un emoji parecido */
+const EMO={rosa:'🌹',rose:'🌹',rosas:'🌹',dona:'🍩',donut:'🍩',galaxia:'🌌',galaxy:'🌌','león':'🦁',leon:'🦁',lion:'🦁',universo:'🪐',universe:'🪐',
+  'corazón':'❤️',corazon:'❤️',heart:'❤️','te amo':'💖','i love you':'💖',tiktok:'🎵',gg:'🎮',helado:'🍦','ice cream cone':'🍦',perfume:'🧴',
+  'finger heart':'🫰','corazón con los dedos':'🫰',ballena:'🐳','whale diving':'🐳',cohete:'🚀',rocket:'🚀',corona:'👑',crown:'👑',corgi:'🐶',
+  'mano':'👋','hand wave':'👋',ferrari:'🏎️','sports car':'🏎️',avion:'✈️','avión':'✈️',jet:'✈️',gafas:'🕶️',sunglasses:'🕶️',
+  cafe:'☕','café':'☕',coffee:'☕',pizza:'🍕',hamburguesa:'🍔',fuego:'🔥',fire:'🔥',estrella:'⭐',star:'⭐',diamante:'💎',diamond:'💎'};
+const giftEmoji=n=>{n=String(n||'').toLowerCase().trim();return EMO[n]||EMO[n.replace(/s$/,'')]||''};
+function giftVisual(g){
+  const fb=`<span class="fb">${g.emo?`<span class="emo">${g.emo}</span>`:ic(g.icon||'gift')}</span>`;
+  return `<div class="gi">${g.img?`<img src="${esc(g.img)}" alt="${esc(g.gift||'')}" loading="lazy" onerror="this.remove()">`:''}${fb}${g.qty>1?`<span class="q">×${g.qty}</span>`:''}<span class="gp">${GLYPH[g.p]}</span></div>`}
+function renderTop(){
+  const a=[...sup.values()].sort((x,y)=>y.n-x.n||y.add-x.add).slice(0,50);
+  $('#tlist').innerHTML=a.length?a.map((s,i)=>`<div class="rk p-${s.p}"><span class="n">${i+1}</span><span class="rp">${GLYPH[s.p]}</span><div><b>${esc(s.user)}</b><small>${s.n} apoyo${s.n>1?'s':''}${s.add&&s.p!=='youtube'?' · '+fmtN(s.add)+' '+UNIT[s.p]:''}</small></div></div>`).join('')
+    :'<div class="gempty">Aquí verás quién te apoya más, sumando todas tus redes.</div>'}
+function renderStats(){const vis=anyOn()?PL.filter(isOn):PL;$('#gstats').innerHTML=vis.map(p=>`<div class="gs p-${p}"><i>${GLYPH[p]}</i><div><b>${fmtN(tot[p])}</b><small>${UNIT[p]}</small></div></div>`).join('');
+  $('#gcount').textContent=gTotal+(gTotal===1?' evento':' eventos');$('#giftCnt').textContent=cfg.giftsPanel||!gUnseen?'':gUnseen>99?'99+':gUnseen}
+function pushGift(g){
+  g.ts=g.ts||Date.now();tot[g.p]+=g.add||0;gTotal++;if(!cfg.giftsPanel&&cfg.filter[g.p])gUnseen++;
+  $('#gempty')?.remove();
+  if(!g.emo&&g.gift)g.emo=giftEmoji(g.gift);
+  if(g.icon!=='users'){const k=pkey(g.p,g.user),s=sup.get(k)||{p:g.p,user:g.user,n:0,add:0};s.n++;s.add+=g.add||0;s.user=g.user;sup.set(k,s);
+    if(gtab==='top'&&!topT)topT=setTimeout(()=>{topT=0;renderTop()},250)}
+  const amt=g.amount?`<div class="ga">${esc(g.amount)}${g.p==='tiktok'?ic('gem'):g.unit?`<small>${esc(g.unit)}</small>`:''}</div>`:'';
+  glist.insertAdjacentHTML('afterbegin',`<div class="g p-${g.p}">${giftVisual(g)}<div><div class="gu">${g.av?`<img src="${esc(g.av)}" alt="" loading="lazy" onerror="this.remove()">`:''}<span>${esc(g.user)}</span></div><div class="gt">${esc(g.title)}</div></div>${amt}${g.msg||g.msgHtml?`<div class="gm">${g.msgHtml||words(g.msg)}</div>`:''}<time>${fmtTime(g.ts)}</time></div>`);
+  while(glist.childElementCount>150)glist.lastElementChild.remove();
+  renderStats();
+  if(cfg.filter[g.p]&&Date.now()-lastSnd>400){lastSnd=Date.now();chime()}
+}
+let actx;
+function chime(force){
+  if(!cfg.sound&&!force)return;
+  if(soundData){try{const a=new Audio(soundData);a.volume=cfg.volume;a.play().catch(()=>{})}catch{}return}
+  synth([[784,0],[1175,.08],[1568,.16]]);
+}
+function synth(notes,vol=.22,len=.5,type='triangle'){
+  try{actx=actx||new(window.AudioContext||window.webkitAudioContext)();actx.resume();const t=actx.currentTime;
+    notes.forEach(([f,d])=>{const o=actx.createOscillator(),v=actx.createGain();o.type=type;o.frequency.value=f;
+      v.gain.setValueAtTime(0,t+d);v.gain.linearRampToValueAtTime(vol*cfg.volume,t+d+.012);v.gain.exponentialRampToValueAtTime(.0001,t+d+len);
+      o.connect(v).connect(actx.destination);o.start(t+d);o.stop(t+d+len+.05)})}catch{}
+}
+
+/* Estado de conexión */
+const status={twitch:['off',''],youtube:['off',''],kick:['off',''],tiktok:['off','']};
+const STT={off:'Sin conectar',connecting:'Conectando…',on:'Conectado',error:'Error'};
+function setStatus(p,s,msg=''){status[p]=[s,msg];
+  const d=$(`[data-dot="${p}"]`);d.dataset.s=s;d.title=`${NAME[p]}: ${msg||STT[s]}`;
+  const l=$(`[data-st="${p}"]`);l.dataset.s=s;l.textContent=msg?`${STT[s]} · ${msg}`:STT[s]}
+const conns={},timers={},retry={twitch:0,kick:0,tiktok:0};
+function later(p,fn){clearTimeout(timers[p]);timers[p]=setTimeout(fn,Math.min(30,2**retry[p]++)*1000)}
+function drop(p){clearTimeout(timers[p]);const c=conns[p];conns[p]=null;if(c){clearTimeout(c.t);try{c.ws&&c.ws.close()}catch{}}}
+
+/* ---------- Twitch (IRC anónimo) ---------- */
+function parseIrc(line){const tags={};let prefix='';
+  if(line[0]==='@'){const sp=line.indexOf(' ');for(const kv of line.slice(1,sp).split(';')){const e=kv.indexOf('=');tags[kv.slice(0,e)]=kv.slice(e+1).replace(/\\s/g,' ').replace(/\\:/g,';').replace(/\\\\/g,'\\').replace(/\\[rn]/g,'')}line=line.slice(sp+1)}
+  if(line[0]===':'){const sp=line.indexOf(' ');prefix=line.slice(1,sp);line=line.slice(sp+1)}
+  const ti=line.indexOf(' :');let trailing='';if(ti>=0){trailing=line.slice(ti+2);line=line.slice(0,ti)}
+  const parts=line.split(' ');return{tags,prefix,cmd:parts[0],params:parts.slice(1),trailing}}
+function twitchConnect(){
+  drop('twitch');const ch=cfg.twitch.trim().toLowerCase().replace(/^[#@]/,'');
+  if(!ch)return setStatus('twitch','off');
+  setStatus('twitch','connecting');
+  const ws=new WebSocket('wss://irc-ws.chat.twitch.tv:443');conns.twitch={ws};
+  ws.onopen=()=>{ws.send('CAP REQ :twitch.tv/tags twitch.tv/commands');ws.send('PASS SCHMOOPIIE');ws.send('NICK justinfan'+(10000+Math.random()*80000|0));ws.send('JOIN #'+ch)};
+  ws.onmessage=e=>e.data.split('\r\n').forEach(l=>l&&twitchLine(parseIrc(l),ws,ch));
+  ws.onclose=()=>{if(conns.twitch?.ws!==ws)return;setStatus('twitch','error','reconectando');later('twitch',twitchConnect)};
+}
+const mystery={};
+function twBadges(s){const map={broadcaster:'broadcaster',moderator:'moderator',vip:'vip',subscriber:'subscriber',founder:'founder',partner:'verified','sub-gifter':'gifter'};
+  return s?s.split(',').map(x=>map[x.split('/')[0]]).filter(Boolean):[]}
+const tierName=p=>({'2000':' Tier 2','3000':' Tier 3',Prime:' con Prime'}[p]||'');
+function twitchLine(m,ws,ch){const t=m.tags;
+  switch(m.cmd){
+    case 'PING':ws.send('PONG :'+(m.trailing||'tmi.twitch.tv'));break;
+    case 'RECONNECT':ws.close();break;
+    case 'ROOMSTATE':retry.twitch=0;setStatus('twitch','on','#'+ch);if(cfg.emotes)loadRoom(t['room-id']);break;
+    case 'NOTICE':if(/not exist|suspend|banned/i.test(m.trailing))setStatus('twitch','error',m.trailing);break;
+    case 'CLEARMSG':delId(t['target-msg-id']);break;
+    case 'CLEARCHAT':if(m.trailing)list.querySelectorAll(`.p-twitch[data-u="${CSS.escape(m.trailing.toLowerCase())}"]`).forEach(e=>e.remove());break;
+    case 'PRIVMSG':{
+      let text=m.trailing,act=false;if(text.startsWith('\x01ACTION ')){act=true;text=text.slice(8).replace(/\x01$/,'')}
+      const login=m.prefix.split('!')[0],user=t['display-name']||login,html=twitchText(text,t.emotes);
+      pushMsg({p:'twitch',id:t.id,uid:login,user,color:fixColor(t.color,user),badges:twBadges(t.badges),html,raw:text,act,ts:+t['tmi-sent-ts']});
+      if(t.bits){const b=+t.bits;pushGift({p:'twitch',user,icon:'zap',img:cheerImg(b),gift:'bits',title:`Envió ${fmtN(b)} bits`,amount:fmtN(b),unit:'bits',add:b,msgHtml:html})}
+      break}
+    case 'USERNOTICE':{
+      const id=t['msg-id'],user=t['display-name']||t.login,tier=tierName(t['msg-param-sub-plan']);let g;
+      if(id==='sub')g={icon:'star',title:'Se suscribió'+tier};
+      else if(id==='resub')g={icon:'star',title:`Renovó${tier} · ${t['msg-param-cumulative-months']} meses`};
+      else if(id==='subgift'){if(mystery[t.login]>0){mystery[t.login]--;return}g={icon:'gift',title:`Regaló una sub${tier} a ${t['msg-param-recipient-display-name']}`}}
+      else if(id==='submysterygift'){const n=+t['msg-param-mass-gift-count']||1;mystery[t.login]=(mystery[t.login]||0)+n;g={icon:'gift',qty:n,title:`Regaló ${n} subs${tier} a la comunidad`,amount:'×'+n}}
+      else if(id==='raid')g={icon:'users',title:`Raid con ${fmtN(t['msg-param-viewerCount'])} espectadores`,user:t['msg-param-displayName']};
+      else if(id==='announcement'){pushMsg({p:'twitch',id:t.id,uid:t.login,user,color:fixColor(t.color,user),badges:twBadges(t.badges),html:ic('megaphone')+' '+twitchText(m.trailing,t.emotes),raw:m.trailing,ts:+t['tmi-sent-ts']});return}
+      else if(/gift|sub|upgrade/.test(id||''))g={icon:'sparkles',title:t['system-msg']||id};
+      else return;
+      pushGift({p:'twitch',user,...g,add:0,msgHtml:m.trailing?twitchText(m.trailing,t.emotes):'',ts:+t['tmi-sent-ts']});break}
+  }
+}
+
+/* ---------- Kick (Pusher) ---------- */
+const bridgeWs=()=>onApp&&(!cfg.ttWs||cfg.ttWs===DEF.ttWs)?'ws://'+location.host:(cfg.ttWs.trim()||DEF.ttWs);
+const bridgeHttp=()=>bridgeWs().replace(/^ws/,'http').replace(/\/+$/,'');
+async function kickLookup(slug){
+  try{const c=JSON.parse(localStorage.getItem('mc.kick.'+slug)||'null');if(c&&c.room)return c}catch{}
+  const direct=['https://kick.com/api/v2/channels/','https://kick.com/api/v1/channels/'];
+  const urls=(onApp?[bridgeHttp()+'/kick/',...direct]:[...direct,bridgeHttp()+'/kick/']).map(u=>u+encodeURIComponent(slug));
+  for(const u of urls){
+    try{const r=await fetch(u,{signal:AbortSignal.timeout?AbortSignal.timeout(8000):undefined});if(!r.ok)continue;
+      const d=await r.json(),room=d.chatroom?.id||d.chatroomId;
+      if(room){const out={room:String(room),chan:String(d.id||d.channelId||'')};try{localStorage.setItem('mc.kick.'+slug,JSON.stringify(out))}catch{}return out}}catch{}
+  }
+  return null;
+}
+async function kickConnect(){
+  drop('kick');const slug=cfg.kick.trim().toLowerCase().replace(/^@/,'').replace(/_/g,'-');
+  if(onApp){if(slug)setStatus('kick','connecting','buscando tu canal');else setStatus('kick','off');return bridgeSync()}
+  if(!slug)return setStatus('kick','off');
+  setStatus('kick','connecting','buscando tu canal');const tok={};conns.kick=tok;
+  let room=cfg.kickId.trim(),chan='';
+  if(!room){const r=await kickLookup(slug);if(r){room=r.room;chan=r.chan}}
+  if(conns.kick!==tok)return;
+  if(!room)return setStatus('kick','error','Kick bloqueó la búsqueda. Abre el chat desde la app Multichat');
+  setStatus('kick','connecting','entrando al chat');
+  const ws=new WebSocket('wss://ws-us2.pusher.com/app/34bf7a0ff419a2a775b9?protocol=7&client=js&version=8.4.0&flash=false');tok.ws=ws;
+  ws.onopen=()=>[`chatrooms.${room}.v2`,`chatroom_${room}`,...(chan?[`channel.${chan}`,`channel_${chan}`]:[])].forEach(c=>ws.send(JSON.stringify({event:'pusher:subscribe',data:{auth:'',channel:c}})));
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.event==='pusher:ping')return ws.send('{"event":"pusher:pong","data":{}}');
+    if(m.event==='pusher_internal:subscription_succeeded'){retry.kick=0;return setStatus('kick','on',slug)}
+    if(m.event==='pusher:error'||m.event==='pusher:subscription_error')return setStatus('kick','error','Kick rechazó la conexión');
+    let d=m.data;if(typeof d==='string')try{d=JSON.parse(d)}catch{}
+    if(d)kickEvent(String(m.event).split('\\').pop(),d)};
+  ws.onclose=e=>{if(conns.kick!==tok)return;setStatus('kick','error',`desconectado (código ${e.code}) · reconectando`);later('kick',kickConnect)};
+}
+function kickEvent(e,d){
+  const KB={broadcaster:'broadcaster',moderator:'moderator',vip:'vip',subscriber:'subscriber',founder:'founder',og:'og',verified:'verified',sub_gifter:'gifter'};
+  if(e==='ChatMessageEvent'){const s=d.sender||{},user=s.username||'?';
+    pushMsg({p:'kick',id:d.id,uid:(s.slug||user).toLowerCase(),user,color:fixColor(s.identity?.color,user),badges:(s.identity?.badges||[]).map(b=>KB[b.type]).filter(Boolean),html:kickText(d.content||''),raw:d.content,ts:Date.parse(d.created_at)||Date.now()})}
+  else if(e==='SubscriptionEvent')pushGift({p:'kick',user:d.username||'?',icon:'star',title:d.months>1?`Renovó sub · ${d.months} meses`:'Se suscribió'});
+  else if(e==='GiftedSubscriptionsEvent'){const n=(d.gifted_usernames||[]).length||1;pushGift({p:'kick',user:d.gifter_username||'Anónimo',icon:'gift',qty:n,title:`Regaló ${n} sub${n>1?'s':''}`,amount:'×'+n})}
+  else if(/^KicksGifted/.test(e)){const k=+(d.gift?.amount??d.amount??0),gi=d.gift||{};pushGift({p:'kick',user:d.sender?.username||d.username||'?',icon:'coins',img:gi.image_url||gi.image||gi.icon_url||'',gift:gi.name,title:'Envió '+(gi.name||'Kicks'),amount:k?fmtN(k):'',unit:'kicks',add:k,msg:d.message||''})}
+  else if(e==='StreamHostEvent')pushGift({p:'kick',user:d.host_username||'?',icon:'users',title:`Host con ${fmtN(d.number_viewers)} espectadores`});
+  else if(e==='MessageDeletedEvent')delId(d.message?.id);
+}
+
+/* ---------- YouTube (lo lee Multichat, sin API key) ---------- */
+function ytConnect(){
+  if(!cfg.yt.trim())return setStatus('youtube','off');
+  if(!onApp)return setStatus('youtube','error','abre el chat desde la app Multichat');
+  setStatus('youtube','connecting','buscando tu directo');bridgeSync()}
+const ytHtml=r=>(r||[]).map(x=>x.e?img(x.e,x.n):words(x.t)).join('');
+const ytRaw=r=>(r||[]).map(x=>x.t??x.n).join('');
+function ytEvent(d){
+  if(d.kind==='del')return delId(d.id);
+  const user=d.user||'?',b={p:'youtube',user,ts:d.ts||Date.now(),av:d.av||''},bd=d.badges||[];
+  switch(d.kind){
+    case 'msg':pushMsg({...b,id:d.id,uid:d.uid,color:bd.includes('member')?'#4ade80':hashColor(user),badges:bd,html:ytHtml(d.runs),raw:ytRaw(d.runs)});break;
+    case 'superchat':pushGift({...b,icon:'circle-dollar-sign',title:'Super Chat',amount:d.amount,msgHtml:ytHtml(d.runs),add:1});break;
+    case 'sticker':pushGift({...b,icon:'sticker',img:d.img,gift:d.label,title:'Super Sticker'+(d.label?' · '+d.label:''),amount:d.amount,add:1});break;
+    case 'member':pushGift({...b,icon:'star',title:d.title||'Nuevo miembro',add:1});break;
+    case 'milestone':pushGift({...b,icon:'crown',title:d.title||'Miembro',msgHtml:ytHtml(d.runs),add:1});break;
+    case 'gifting':{const n=d.n||1;pushGift({...b,icon:'gift',qty:n,title:`Regaló ${n} membresía${n>1?'s':''}`,amount:'×'+n,add:1});break}
+  }}
+
+/* ---------- TikTok (puente local / TikFinity) ---------- */
+/* Puente local: TikTok siempre; Kick también cuando la página la sirve Multichat */
+let bws=null;
+const needBridge=()=>onApp||isOn('tiktok');
+const bSend=o=>{if(bws&&bws.readyState===1)bws.send(JSON.stringify(o))};
+function bridgeSync(){
+  if(!needBridge()){if(onApp){bSend({action:'kick',slug:''});bSend({action:'connect',uniqueId:''})}return}
+  if(!bws||bws.readyState>1)return bridgeOpen();
+  const u=cfg.tiktok.trim().replace(/^@/,'');
+  if(u||onApp)bSend({action:'connect',uniqueId:u});
+  if(onApp){bSend({action:'kick',slug:cfg.kick.trim().toLowerCase().replace(/^@/,''),room:cfg.kickId.trim()});bSend({action:'yt',src:cfg.yt.trim()})}
+}
+function bridgeOpen(){
+  clearTimeout(timers.bridge);let ws;
+  try{ws=new WebSocket(bridgeWs())}catch{return setStatus('tiktok','error','dirección del puente no válida')}
+  bws=ws;
+  ws.onopen=()=>{retry.tiktok=0;if(isOn('tiktok'))setStatus('tiktok','connecting','buscando tu LIVE');bridgeSync()};
+  ws.onmessage=e=>{let m;try{m=JSON.parse(e.data)}catch{return}
+    if(m.event==='kick'){const d=m.data||{};if(d.data)kickEvent(String(d.event).split('\\').pop(),d.data);return}
+    if(m.event==='kickStatus'){const d=m.data||{};if(isOn('kick'))setStatus('kick',d.state||'off',d.message||'');return}
+    if(m.event==='relay'){rfRemote(m.data);return}
+    if(m.event==='ytStatus'){const d=m.data||{};if(isOn('youtube'))setStatus('youtube',d.state||'off',d.message||'');return}
+    if(m.event==='yt'){ytEvent(m.data||{});return}
+    ttEvent(m.event,m.data||{})};
+  ws.onclose=()=>{if(bws!==ws)return;bws=null;if(!needBridge())return;
+    if(isOn('tiktok'))setStatus('tiktok','error',onApp?'Multichat está cerrado · reintentando':'sin puente local · reintentando');
+    if(onApp&&isOn('kick'))setStatus('kick','error','Multichat está cerrado · reintentando');
+    clearTimeout(timers.bridge);timers.bridge=setTimeout(bridgeOpen,Math.min(30,2**retry.tiktok++)*1000)};
+}
+function ttConnect(){
+  if(!isOn('tiktok'))setStatus('tiktok','off');
+  bridgeSync();
+}
+function ttEvent(ev,d){const user=d.nickname||d.uniqueId||'?';
+  if(ev!=='status'&&status.tiktok[0]!=='on'&&isOn('tiktok'))setStatus('tiktok','on','recibiendo');
+  if(ev==='chat')pushMsg({p:'tiktok',id:d.msgId,uid:String(d.uniqueId||user).toLowerCase(),user,color:hashColor(user),badges:[d.isModerator&&'moderator',d.isSubscriber&&'subscriber'].filter(Boolean),html:words(d.comment||''),raw:d.comment});
+  else if(ev==='gift'){if(d.giftType===1&&!d.repeatEnd)return;const n=d.repeatCount||1,dia=(d.diamondCount||0)*n;
+    pushGift({p:'tiktok',user,img:d.giftPictureUrl||'',av:d.profilePictureUrl||'',gift:d.giftName,qty:n,icon:'gift',title:`Envió ${n>1?n+'× ':''}${d.giftName||'un regalo'}`,amount:dia?fmtN(dia):'',add:dia})}
+  else if(ev==='subscribe')pushGift({p:'tiktok',user,icon:'star',title:'Se suscribió'});
+  else if(ev==='status'){if(d.state==='connected')setStatus('tiktok','on','@'+(d.uniqueId||cfg.tiktok));else if(d.state==='error')setStatus('tiktok','error',d.message||'error en TikTok');else if(d.state==='waiting')setStatus('tiktok','connecting',d.message||'esperando el LIVE')}
+}
+
+function connectAll(){buildMention();if(cfg.emotes)loadGlobals();twitchConnect();kickConnect();ytConnect();ttConnect()}
+
+/* ---------- Demo (datos de ejemplo) ---------- */
+const DU=['luna_gamer','ElPichus','JEFPK77','chispas_mx','neo.kat','vale_rdz','Tonatiuh','mike_plays','sofiii','RAULMX','ana.dev','elventilador66'];
+const DT=['jajaja buenísimo','Hola profe, cómo va el stream','ponle 55','GG','qué juego es este?','saludos desde Monterrey','KEKW','eso estuvo increíble','@{me} sube el volumen porfa','primera vez por aquí','nooo casi','vamos!!','qué setup usas?','ya me imagino al pichus como abogado','LUL','otra partida!'];
+const pick=a=>a[Math.random()*a.length|0];
+let demoT=0;
+function demoGift(){const p=pick(PL),user=pick(DU);
+  const G={twitch:[{icon:'zap',img:cheerImg(500),gift:'bits',title:'Envió 500 bits',amount:'500',unit:'bits',add:500,msg:'Cheer500 vamos!!'},{icon:'zap',img:cheerImg(1000),gift:'bits',title:'Envió 1,000 bits',amount:'1,000',unit:'bits',add:1000},{icon:'gift',qty:5,title:'Regaló 5 subs a la comunidad',amount:'×5'},{icon:'star',title:'Renovó · 12 meses',msg:'un año ya!'},{icon:'users',title:'Raid con 84 espectadores'}],
+    youtube:[{icon:'circle-dollar-sign',title:'Super Chat',amount:'MX$100.00',add:1,msg:'Saludos crack'},{icon:'sticker',title:'Super Sticker',amount:'MX$35.00',add:1},{icon:'star',title:'Nuevo miembro',add:1}],
+    kick:[{icon:'coins',title:'Envió Kicks',amount:'100',unit:'kicks',add:100},{icon:'gift',qty:3,title:'Regaló 3 subs',amount:'×3'}],
+    tiktok:[{icon:'gift',gift:'Rosa',qty:10,title:'Envió 10× Rosa',amount:'10',add:10},{icon:'gift',gift:'Galaxia',title:'Envió Galaxia',amount:'1,000',add:1000},{icon:'gift',gift:'Dona',qty:5,title:'Envió 5× Dona',amount:'150',add:150},{icon:'gift',gift:'León',title:'Envió León',amount:'29,999',add:29999}]};
+  pushGift({p,user,...pick(G[p])})}
+function demoTick(){const p=pick(PL),user=pick(DU),txt=rf.phase==='open'&&Math.random()<.35?rf.kw:pick(DT).replace('{me}',cfg.twitch||cfg.kick||'profe');
+  pushMsg({p,user,uid:'demo-'+user,color:hashColor(user),badges:Math.random()<.25?[pick(['moderator','subscriber','vip','member'])]:[],html:words(txt),raw:txt});
+  if(Math.random()<.14)demoGift();demoT=setTimeout(demoTick,300+Math.random()*1100)}
+function toggleDemo(){
+  if(demoT){clearTimeout(demoT);demoT=0}else{if(cfg.emotes)loadGlobals();demoTick();demoGift()}
+  $('#demoPill').hidden=!demoT;$('#demoBtn').innerHTML=demoT?'Detener demo':'Ver demo'}
+
+/* ---------- Avisos ---------- */
+function toast(html,o={}){const t=document.createElement('div');t.className='toast'+(o.bad?' bad':'');t.innerHTML=`<span>${html}</span>`;
+  if(o.undo){const b=document.createElement('button');b.innerHTML=ic('undo-2')+'Deshacer';b.onclick=()=>{o.undo();t.remove()};t.append(b)}
+  const box=$('#toasts');box.append(t);while(box.childElementCount>3)box.firstElementChild.remove();
+  setTimeout(()=>t.remove(),o.ms||(o.undo?6000:3200))}
+
+/* ---------- Escobita: barre el chat (y se puede deshacer) ---------- */
+function sweepChat(){
+  if(!list.childElementCount)return;
+  const saved=list.innerHTML;pending=[];list.classList.add('sweep');
+  setTimeout(()=>{list.classList.remove('sweep');list.innerHTML='';unseen=0;pill();updateEmpty();
+    toast('Chat limpio',{undo:()=>{list.insertAdjacentHTML('afterbegin',saved);$('#empty').hidden=true;stuck=true;list.scrollTop=list.scrollHeight}})},
+    matchMedia('(prefers-reduced-motion: reduce)').matches?0:240)}
+
+/* ---------- Sorteo multiplataforma ----------
+   La gente escribe la palabra clave en Twitch, YouTube, Kick o TikTok; quien te apoyó puede tener boletos extra;
+   la ruleta elige con números aleatorios del sistema y se ve en vivo en OBS. */
+const SPIN_MS=5200,WIN_AT=40,ROW=64;
+const rf={phase:'off',kw:'!sorteo',people:new Map(),excluded:new Set(),owner:false,n:0,last:[],reel:null,spin:0,winner:null,said:[]};
+const rnd=()=>{const a=new Uint32Array(1);crypto.getRandomValues(a);return a[0]/4294967296};
+const norm=s=>String(s||'').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g,'').trim();
+const tickets=k=>1+(cfg.rfBonus?Math.min(5,sup.get(k)?.n||0):0);
+function rfSeen(m){
+  if(rf.phase==='win'&&rf.winner&&pkey(m.p,m.user)===rf.winner.k){m.win=true;
+    if(rf.owner){rf.said=[...rf.said,m.html].slice(-3);rfSync()}return}
+  if(!rf.owner||rf.phase!=='open')return;
+  const k=pkey(m.p,m.user);
+  if(rf.people.has(k)||rf.excluded.has(k)||!` ${norm(m.raw)} `.includes(norm(rf.kw)))return;
+  rf.people.set(k,{k,p:m.p,user:m.user,color:m.color});rf.n=rf.people.size;rf.last=[{p:m.p,user:m.user},...rf.last].slice(0,4);rfSync()}
+let relayT=0;
+const rfPub=()=>({phase:rf.phase,kw:rf.kw,n:rf.n,last:rf.last,reel:rf.reel,spin:rf.spin,winner:rf.winner,said:rf.said});
+function rfSync(){renderStage();renderRfPanel();
+  if(rf.owner&&onApp&&!relayT)relayT=setTimeout(()=>{relayT=0;bSend({action:'relay',data:{type:'raffle',st:rfPub()}})},120)}
+function rfRemote(d){if(!d||d.type!=='raffle'||!d.st)return;if(rf.owner&&rf.phase!=='off')return;
+  Object.assign(rf,d.st);rf.owner=false;renderStage();renderRfPanel()}
+function rfStart(){
+  cfg.rfKw=($('#rfKw').value.trim()||'!sorteo').slice(0,40);cfg.rfBonus=$('#rfBonus').checked;save();
+  Object.assign(rf,{phase:'open',kw:cfg.rfKw,owner:true,n:0,last:[],reel:null,winner:null,said:[]});rf.people.clear();rf.excluded.clear();rfSync()}
+function rfSpin(){
+  const ppl=[...rf.people.values()].filter(x=>!rf.excluded.has(x.k));if(!ppl.length)return;
+  const w=ppl.map(x=>tickets(x.k)),tot=w.reduce((a,b)=>a+b,0);let r=rnd()*tot,win=ppl[ppl.length-1];
+  for(let i=0;i<ppl.length;i++){r-=w[i];if(r<0){win=ppl[i];break}}
+  const reel=Array.from({length:WIN_AT+3},(_,i)=>i===WIN_AT?win:ppl[rnd()*ppl.length|0]).map(x=>({p:x.p,user:x.user}));
+  const id=Date.now();rf.excluded.add(win.k);
+  Object.assign(rf,{phase:'spin',reel,spin:id,said:[],winner:{k:win.k,p:win.p,user:win.user,color:win.color,t:tickets(win.k),tot,count:ppl.length}});rfSync();
+  setTimeout(()=>{if(rf.phase==='spin'&&rf.spin===id){rf.phase='win';rfSync()}},SPIN_MS+350)}
+function rfEnd(){Object.assign(rf,{phase:'off',reel:null,winner:null,said:[]});rfSync();rf.owner=false}
+function confetti(cv){
+  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
+  const dpr=devicePixelRatio||1,W=cv.width=cv.offsetWidth*dpr,H=cv.height=cv.offsetHeight*dpr,ctx=cv.getContext('2d');
+  const C=['#fbbf24','#5eead4','#a970ff','#ff4a4a','#53fc18','#25f4ee','#f472b6'];
+  const P=Array.from({length:160},()=>({x:W/2+(rnd()-.5)*W*.2,y:H*.42,vx:(rnd()-.5)*16*dpr,vy:(-rnd()*13-5)*dpr,s:(5+rnd()*6)*dpr,c:pick(C),r:rnd()*6,vr:(rnd()-.5)*.4}));
+  const t0=performance.now();
+  (function f(t){const k=(t-t0)/2800;ctx.clearRect(0,0,W,H);
+    P.forEach(p=>{p.vy+=.32*dpr;p.vx*=.99;p.x+=p.vx;p.y+=p.vy;p.r+=p.vr;ctx.save();ctx.globalAlpha=Math.max(0,1-k*k);ctx.translate(p.x,p.y);ctx.rotate(p.r);ctx.fillStyle=p.c;ctx.fillRect(-p.s/2,-p.s/4,p.s,p.s/2);ctx.restore()});
+    if(k<1&&cv.isConnected)requestAnimationFrame(f);else ctx.clearRect(0,0,W,H)})(t0)}
+function spinTicks(inner){let last=-1;const end=performance.now()+SPIN_MS;
+  (function f(){if(!inner.isConnected)return;const y=new DOMMatrix(getComputedStyle(inner).transform).m42,i=Math.round(-y/ROW);
+    if(i!==last){last=i;if(cfg.sound)synth([[1400+rnd()*200,0]],.08,.05,'square')}
+    if(performance.now()<end)requestAnimationFrame(f)})()}
+function renderStage(){
+  const st=$('#rf');
+  if(rf.phase==='off'){st.hidden=true;st.innerHTML='';delete st.dataset.k;return}
+  st.hidden=false;
+  if(rf.phase==='open'){st.className='rf';st.dataset.k='open';
+    st.innerHTML=`<div class="rf-open" data-act="raffle"><span class="tk">${ic('ticket')}</span><div><b>Escribe <code>${esc(rf.kw)}</code> para entrar al sorteo</b><small>${rf.last.length?'Entraron: '+rf.last.map(x=>esc(x.user)).join(', '):'En cualquier red: '+PL.filter(isOn).map(p=>NAME[p]).join(', ')}</small></div><div class="rf-n">${rf.n}<small>dentro</small></div></div>`;return}
+  if(rf.phase==='spin'){if(st.dataset.k==='spin'+rf.spin)return;st.dataset.k='spin'+rf.spin;st.className='rf big';
+    st.innerHTML=`<div class="rf-card"><h3>${ic('ticket')} Girando la ruleta</h3><div class="reel"><div class="reel-in">${(rf.reel||[]).map(x=>`<div class="ri p-${x.p}"><i>${GLYPH[x.p]}</i><span>${esc(x.user)}</span></div>`).join('')}</div></div><div class="win-sub" style="margin-top:12px">${rf.winner?.count||0} participantes · ${rf.winner?.tot||0} boletos</div></div>`;
+    const inner=st.querySelector('.reel-in');inner.style.transform='translateY(0)';
+    requestAnimationFrame(()=>requestAnimationFrame(()=>{inner.style.transition=`transform ${SPIN_MS}ms cubic-bezier(.08,.6,.04,1)`;inner.style.transform=`translateY(${-(WIN_AT-1)*ROW}px)`;spinTicks(inner)}));return}
+  const w=rf.winner||{},said=rf.said.length?`<p>${esc(w.user)} dice</p>`+rf.said.map(h=>`<div>${h}</div>`).join(''):'';
+  if(st.dataset.k==='win'+rf.spin){st.querySelector('.win-said').innerHTML=said;return}
+  st.dataset.k='win'+rf.spin;st.className='rf big';
+  const left=[...rf.people.keys()].filter(k=>!rf.excluded.has(k)).length;
+  st.innerHTML=`<canvas></canvas><div class="rf-card p-${w.p}"><h3>${ic('trophy')} ¡Tenemos ganador!</h3><div class="win-name"><i>${GLYPH[w.p]}</i><span style="color:${esc(w.color||'#fff')}">${esc(w.user)}</span></div>
+    <div class="win-sub">${NAME[w.p]} · ${w.t} boleto${w.t>1?'s':''} de ${w.tot} · ${w.count} participantes</div><div class="win-said">${said}</div>
+    ${rf.owner?`<div class="rf-acts">${left?`<button class="btn pri sm" data-act="rfSpin">${ic('rotate-ccw')}Otro ganador</button>`:''}<button class="btn sm" data-act="rfEnd">${ic('x')}Cerrar</button></div>`:''}</div>`;
+  confetti(st.querySelector('canvas'));
+  if(cfg.sound)synth([[523,0],[659,.12],[784,.24],[1047,.36],[1319,.5]],.2,.7)}
+function renderRfPanel(){
+  const b=$('#rfBody');if(!b)return;
+  if(!rf.owner&&rf.phase!=='off'){b.innerHTML=`<p class="note">Este sorteo se maneja desde otra ventana de Multichat.</p>`;return}
+  if(rf.phase==='off'){
+    b.innerHTML=`<section class="sec"><ol class="steps"><li>Abres el sorteo y tu público escribe la palabra en <b>cualquier</b> red.</li><li>Giras la ruleta: elige al azar de verdad y, si quieres, quien te apoyó tiene boletos extra.</li><li>Se ve en OBS, y ves en vivo lo que escribe el ganador.</li></ol>
+      <label class="fl" for="rfKw">Palabra para participar</label><input class="in" id="rfKw" value="${esc(cfg.rfKw)}" maxlength="40" spellcheck="false" style="margin:6px 0 4px">
+      <label class="opt"><span>Boletos extra por apoyar<small>+1 por apoyo, hasta +5</small></span><input type="checkbox" class="sw" id="rfBonus"${cfg.rfBonus?' checked':''}></label>
+      <button class="btn pri full" data-act="rfStart" style="margin-top:10px">${ic('ticket')}Abrir sorteo</button></section>`;return}
+  const ppl=[...rf.people.values()].reverse(),by=PL.map(p=>[p,ppl.filter(x=>x.p===p).length]).filter(x=>x[1]);
+  const left=ppl.filter(x=>!rf.excluded.has(x.k)).length;
+  const head=rf.phase==='open'?`<p class="note">Escriben <code>${esc(rf.kw)}</code> para entrar.</p><div class="big">${rf.n}</div><div class="fl">participantes</div>`
+    :rf.phase==='spin'?`<p class="note">Girando la ruleta…</p>`
+    :`<p class="note">Ganó <b>${esc(rf.winner?.user)}</b> (${NAME[rf.winner?.p]||''}).</p>`;
+  const acts=rf.phase==='open'?`<button class="btn pri" data-act="rfSpin"${left?'':' disabled'}>${ic('ticket')}Girar ruleta</button><button class="btn" data-act="rfEnd">Cancelar</button>`
+    :rf.phase==='win'?`<button class="btn pri" data-act="rfSpin"${left?'':' disabled'}>${ic('rotate-ccw')}Otro ganador</button><button class="btn" data-act="rfEnd">Nuevo sorteo</button>`:'';
+  b.innerHTML=`<section class="sec">${head}<div class="pc">${by.map(([p,n])=>`<span class="p-${p}"><i>${GLYPH[p]}</i>${n}</span>`).join('')}</div>
+    <div class="btns" style="margin-top:12px">${acts}</div>
+    <div class="ppl">${ppl.slice(0,300).map(x=>{const t=tickets(x.k);return `<div class="p-${x.p}"${rf.excluded.has(x.k)?' style="opacity:.4"':''}><i>${GLYPH[x.p]}</i><span>${esc(x.user)}</span>${t>1?`<em>${t} boletos</em>`:''}</div>`}).join('')}</div></section>`}
+
+/* ---------- UI ---------- */
+function apply(){const b=document.body.classList;
+  b.toggle('no-pf',!cfg.showPf);b.toggle('no-bd',!cfg.badges);b.toggle('no-time',!cfg.showTime);
+  b.toggle('transparent',cfg.transparent);b.toggle('no-gifts',!cfg.giftsPanel);
+  PL.forEach(p=>b.toggle('hide-'+p,!cfg.filter[p]));
+  document.documentElement.style.setProperty('--fs',cfg.size+'px');
+  $('#sizev').textContent=cfg.size+'px';
+  $('#giftBtn').classList.toggle('on',cfg.giftsPanel);if(cfg.giftsPanel)gUnseen=0;
+  $$('.chip').forEach(c=>c.classList.toggle('on',cfg.filter[c.dataset.p]));
+  $('#sndName').textContent=soundData?(soundName||'Sonido propio'):'Sonido incluido';$('#rmsnd').hidden=!soundData;
+  $$('[data-dot]').forEach(d=>d.hidden=anyOn()&&!isOn(d.dataset.dot));
+  buildMention();renderStats();updateEmpty();save()}
+function updateEmpty(){const e=$('#empty');if(list.childElementCount){e.hidden=true;return}
+  e.hidden=false;const on=PL.filter(isOn),w=on.length>0;e.classList.toggle('wait',w);
+  $$('.empty .marks span').forEach(s=>s.hidden=w&&!isOn(s.dataset.g));
+  $('#emptyH').textContent=w?'Esperando mensajes…':'Todo tu chat en una pantalla';
+  $('#emptyP').textContent=w?'Chats: '+on.map(p=>NAME[p]).join(', ')+'. Los mensajes aparecerán aquí.':'Agrega tus cuentas de Twitch, YouTube, Kick y TikTok en la configuración. Puedes usar solo una.';
+  $('#emptyBtns').hidden=w}
+$('#chips').innerHTML=PL.map(p=>`<button class="chip p-${p}" data-p="${p}"><i>${GLYPH[p]}</i>${NAME[p]}</button>`).join('');
+$('#chips').onclick=e=>{const c=e.target.closest('.chip');if(c){cfg.filter[c.dataset.p]=!cfg.filter[c.dataset.p];apply()}};
+function fillInputs(){$$('[data-k]').forEach(el=>{const k=el.dataset.k;
+  if(el.type==='checkbox')el.checked=!!cfg[k];else el.value=cfg[k]??''})}
+$$('[data-k]').forEach(el=>{const k=el.dataset.k;
+  if(el.type==='checkbox'){el.checked=!!cfg[k];el.onchange=()=>{cfg[k]=el.checked;apply();if(k==='emotes'&&el.checked)loadGlobals()}}
+  else if(el.type==='range'){el.value=cfg[k];el.oninput=()=>{cfg[k]=+el.value;apply()}}
+  else{el.value=cfg[k]||'';el.onchange=()=>{cfg[k]=el.value.trim();save();if(k==='mentionWords')buildMention()}}});
+const drawer=$('#drawer'),scrim=$('#scrim'),rfDrawer=$('#rfDrawer');
+const openD=o=>{drawer.classList.toggle('open',o);rfDrawer.classList.remove('open');scrim.classList.toggle('open',o)};
+const openRf=o=>{rfDrawer.classList.toggle('open',o);drawer.classList.remove('open');scrim.classList.toggle('open',o);if(o)renderRfPanel()};
+document.addEventListener('click',e=>{const a=e.target.closest('[data-act]');if(!a)return;
+  switch(a.dataset.act){
+    case 'settings':openD(true);break;
+    case 'close':openD(false);openRf(false);break;
+    case 'raffle':if(!OBS)openRf(true);break;
+    case 'rfStart':rfStart();break;
+    case 'rfSpin':rfSpin();openRf(false);break;
+    case 'rfEnd':rfEnd();break;
+    case 'gtab':gtab=a.dataset.t;$$('.gtabs button').forEach(b=>b.classList.toggle('on',b===a));$('#gifts').classList.toggle('top',gtab==='top');if(gtab==='top')renderTop();break;
+    case 'gifts':cfg.giftsPanel=!cfg.giftsPanel;apply();break;
+    case 'connect':$$('.in[data-k]').forEach(el=>cfg[el.dataset.k]=el.value.trim());apply();connectAll();openD(false);break;
+    case 'demo':toggleDemo();break;
+    case 'clear':openD(false);sweepChat();break;
+    case 'clearGifts':glist.innerHTML='';sup.clear();renderTop();PL.forEach(p=>tot[p]=0);gTotal=gUnseen=0;renderStats();break;
+    case 'test':chime(true);break;
+    case 'forget':['twitch','kick','kickId','tiktok','yt','ytKey'].forEach(k=>cfg[k]='');fillInputs();apply();connectAll();break;
+    case 'addsnd':$('#sndFile').click();break;
+    case 'rmsnd':soundData=soundName='';try{localStorage.removeItem('mc.snd');localStorage.removeItem('mc.sndn')}catch{}apply();break;
+  }});
+$('#sndFile').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();
+  r.onload=()=>{soundData=r.result;soundName=f.name;try{localStorage.setItem('mc.snd',soundData);localStorage.setItem('mc.sndn',f.name)}catch{}apply();chime(true)};r.readAsDataURL(f);e.target.value=''};
+document.addEventListener('keydown',e=>{if(e.key==='Escape'){openD(false);openRf(false)}});
+/* Las barras se desvanecen cuando no mueves el mouse */
+const bars=[$('#tb'),$('#tl')];let idleT;
+const wake=()=>{bars.forEach(b=>b.classList.remove('idle'));clearTimeout(idleT);idleT=setTimeout(()=>bars.forEach(b=>b.classList.add('idle')),3500)};
+['mousemove','keydown','touchstart'].forEach(ev=>addEventListener(ev,wake,{passive:true}));wake();
+
+if(window.lucide)lucide.createIcons();
+if(window.top!==window||location.protocol==='about:'){const w=document.createElement('div');w.className='warn';
+  w.textContent='Estás en una vista previa: aquí se bloquean las conexiones a los chats. Descarga el archivo y ábrelo en Chrome o en OBS.';document.body.appendChild(w)}
+PL.forEach(p=>setStatus(p,'off'));
+renderTop();
+apply();
+(async()=>{
+  /* Con Multichat, la configuración se guarda en tu computadora y la comparten el navegador y OBS */
+  if(onApp){try{const r=await fetch('/config');if(r.ok){const s=await r.json();
+    if(s&&typeof s==='object'&&Object.keys(s).length){Object.assign(cfg,s);cfg.filter={...DEF.filter,...s.filter};fillInputs();apply()}else save()}}catch{}}
+  if(anyOn())connectAll();else if(cfg.emotes)loadGlobals();
+  if(onApp)bridgeSync();
+})();
+}
+</script>
+</body>
+</html>

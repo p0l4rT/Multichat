@@ -1,0 +1,5 @@
+aiohttp
+TikTokLive
+curl_cffi
+pywebview; sys_platform != "linux"
+pywebview[qt]; sys_platform == "linux"
