@@ -7,7 +7,8 @@ Chat de Twitch, YouTube, Kick y TikTok en una sola ventana, con panel de apoyos 
 1. Descarga la versión de tu sistema en **Releases**.
 2. Ábrela con doble clic.
    - **Windows:** si aparece "Windows protegió tu PC", elige *Más información → Ejecutar de todas formas*.
-   - **macOS:** la primera vez, clic derecho sobre Multichat → *Abrir*.
+   - **macOS:** la primera vez dirá que no se puede abrir. Ve a *Ajustes del Sistema → Privacidad y seguridad*,
+     baja hasta el aviso de Multichat y toca *Abrir de todos modos*. Solo se hace una vez.
    - **Linux:** descomprime y abre `Multichat`.
 3. En la configuración escribe tus usuarios. Puedes usar solo una plataforma.
 
