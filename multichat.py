@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """
-Multichat — chat unificado para multistream (Twitch, YouTube, Kick y TikTok).
+Multichat — unified chat for multistreaming (Twitch, YouTube, Kick and TikTok).
 
-Abre una ventana propia con el chat y, al mismo tiempo, sirve el chat en
-http://127.0.0.1:21213 para usarlo en OBS como fuente de navegador.
+Opens its own window with the chat and, at the same time, serves the chat at
+http://127.0.0.1:21213 so it can be used in OBS as a Browser Source.
 
-Uso:  python multichat.py
+Usage:  python multichat.py
 """
 import asyncio
 import json
@@ -31,7 +31,7 @@ _LOG = None
 
 
 def log(*a):
-    """Escribe en la terminal (si hay) y en multichat.log junto a la configuración."""
+    """Write to the terminal (if any) and to multichat.log next to the settings."""
     global _LOG
     line = " ".join(str(x) for x in a)
     if sys.stdout:
@@ -49,7 +49,7 @@ def log(*a):
         pass
 
 
-# ---------------------------------------------------------------- configuración
+# ---------------------------------------------------------------- settings
 def config_file() -> Path:
     if sys.platform == "win32":
         base = Path(os.environ.get("APPDATA", Path.home()))
@@ -62,7 +62,7 @@ def config_file() -> Path:
 
 CONFIG = config_file()
 
-# ---------------------------------------------------------------- clientes de la página
+# ---------------------------------------------------------------- page clients
 clients: set = set()
 
 
@@ -76,12 +76,12 @@ async def send(event: str, data):
 
 
 # ---------------------------------------------------------------- Kick
-# Kick cambió su clave de Pusher en octubre de 2026. Se pide la vigente a Kick
-# y, si no responde, se usa la última conocida.
+# Kick changed its Pusher key in October 2026. The current one is requested from Kick
+# and, if it does not answer, the last known key is used.
 FALLBACK_PUSHER = ("34bf7a0ff419a2a775b9", "us2")
 
 try:
-    from curl_cffi import requests as creq  # pasa el filtro de Cloudflare de Kick
+    from curl_cffi import requests as creq  # gets past Kick's Cloudflare filter
 except Exception:
     creq = None
 
@@ -149,7 +149,7 @@ def pusher_url():
             walk(d)
             key, cluster = found.get("key", key), found.get("cluster", cluster)
         except Exception as e:
-            log(f"Kick: no pude pedir la clave actual, uso la conocida ({e})")
+            log(f"Kick: could not fetch the current key, using the known one ({e})")
         _pusher_cache = (key, cluster)
     key, cluster = _pusher_cache
     return f"wss://ws-{cluster}.pusher.com/app/{key}?protocol=7&client=js&version=8.4.0&flash=false"
@@ -183,14 +183,14 @@ async def kick_loop(slug, room):
     while kick["slug"] == slug:
         chan = ""
         if not room:
-            await kstatus("connecting", "buscando tu canal")
+            await kstatus("connecting", "looking for your channel")
             info = await asyncio.to_thread(kick_info, slug)
             if not info:
-                await kstatus("error", f'no encontré el canal "{slug}" · reintento en 30 s')
+                await kstatus("error", f'channel "{slug}" not found · retrying in 30 s')
                 await asyncio.sleep(30)
                 continue
             room, chan = info
-        await kstatus("connecting", "entrando al chat")
+        await kstatus("connecting", "joining the chat")
         url = await asyncio.to_thread(pusher_url)
         try:
             async with ClientSession() as s:
@@ -213,14 +213,14 @@ async def kick_loop(slug, room):
                         elif ev == "pusher_internal:subscription_succeeded":
                             fails = 0
                             if kick["status"]["state"] != "on":
-                                log(f"Kick: conectado al chat de @{slug}")
+                                log(f"Kick: connected to @{slug}'s chat")
                                 await kstatus("on", slug)
                         elif ev == "pusher:error":
                             code = (d or {}).get("code") if isinstance(d, dict) else None
-                            log(f"Kick: Pusher respondió error {code}: {d}")
+                            log(f"Kick: Pusher returned error {code}: {d}")
                             if code == 4001:
-                                _pusher_cache = None  # la clave cambió: pedirla otra vez
-                            await kstatus("error", f"Kick rechazó la conexión ({code})")
+                                _pusher_cache = None  # the key changed: fetch it again
+                            await kstatus("error", f"Kick refused the connection ({code})")
                             break
                         elif not ev.startswith("pusher"):
                             await send("kick", {"event": ev, "data": d})
@@ -232,7 +232,7 @@ async def kick_loop(slug, room):
             return
         wait = min(30, 2 ** fails)
         fails += 1
-        await kstatus("error", f"desconectado · reconecto en {wait} s")
+        await kstatus("error", f"disconnected · reconnecting in {wait} s")
         await asyncio.sleep(wait)
 
 
@@ -242,9 +242,9 @@ try:
     from TikTokLive.client.errors import UserNotFoundError, UserOfflineError
     from TikTokLive.events import (CommentEvent, ConnectEvent, DisconnectEvent, GiftEvent,
                                    LiveEndEvent, SubNotifyEvent)
-except Exception as _e:  # la app sigue funcionando sin TikTok
+except Exception as _e:  # the app keeps working without TikTok
     TikTokLiveClient = None
-    log(f"Aviso: TikTok no disponible ({_e}). Instala: pip install TikTokLive")
+    log(f"Warning: TikTok unavailable ({_e}). Install: pip install TikTokLive")
 
 tt = {"user": "", "task": None, "client": None, "status": None}
 
@@ -263,7 +263,7 @@ def _user(u):
 
 
 def _img(o):
-    """Primera URL de una imagen de TikTokLive (el nombre del campo cambia entre versiones)."""
+    """First URL of a TikTokLive image (the field name changes between versions)."""
     for attr in ("url_list", "m_urls", "urls"):
         try:
             v = getattr(o, attr, None)
@@ -286,7 +286,7 @@ async def tt_start(user):
     tt["user"] = user
     tt["task"] = asyncio.create_task(tt_loop(user)) if user and TikTokLiveClient else None
     if user and not TikTokLiveClient:
-        await tstatus("error", "falta el paquete TikTokLive")
+        await tstatus("error", "the TikTokLive package is missing")
 
 
 async def tt_loop(user):
@@ -306,7 +306,7 @@ async def tt_loop(user):
             })
 
         async def on_gift(e):
-            if e.streaking:  # los combos se cuentan una vez, al terminar
+            if e.streaking:  # combos are counted once, when they end
                 return
             uid, nick = _user(e.user)
             g = e.gift
@@ -321,11 +321,11 @@ async def tt_loop(user):
             await send("subscribe", {"uniqueId": uid, "nickname": nick})
 
         async def on_connect(_):
-            log(f"TikTok: conectado al LIVE de @{user}")
+            log(f"TikTok: connected to @{user}'s LIVE")
             await tstatus("connected")
 
         async def on_end(_):
-            await tstatus("waiting", "el LIVE terminó")
+            await tstatus("waiting", "the LIVE ended")
 
         client.add_listener(CommentEvent, on_comment)
         client.add_listener(GiftEvent, on_gift)
@@ -336,7 +336,7 @@ async def tt_loop(user):
 
         wait = 20
         try:
-            await tstatus("waiting", "buscando tu LIVE")
+            await tstatus("waiting", "looking for your LIVE")
             await client.connect()
         except asyncio.CancelledError:
             try:
@@ -345,10 +345,10 @@ async def tt_loop(user):
                 pass
             raise
         except UserOfflineError:
-            await tstatus("waiting", "no estás en vivo · reintento en 30 s")
+            await tstatus("waiting", "you are not live · retrying in 30 s")
             wait = 30
         except UserNotFoundError:
-            await tstatus("error", f'no existe el usuario "{user}"')
+            await tstatus("error", f'user "{user}" does not exist')
             wait = 60
         except Exception as e:
             log(f"TikTok: {e}")
@@ -361,10 +361,10 @@ async def tt_loop(user):
 
 
 # ---------------------------------------------------------------- YouTube
-# Se lee el chat como lo hace la página de YouTube (sin API key): con el @canal se busca el
-# directo en /@canal/live y luego se piden los mensajes nuevos a /youtubei/v1/live_chat.
-YT_HEADERS = {"User-Agent": UA, "Accept-Language": "es-MX,es;q=0.9,en;q=0.8",
-              "Cookie": "CONSENT=YES+cb; SOCS=CAI"}  # evita la pantalla de cookies en Europa
+# The chat is read the way YouTube's own page does it (no API key): the @handle is used to find
+# the stream at /@handle/live, then new messages are requested from /youtubei/v1/live_chat.
+YT_HEADERS = {"User-Agent": UA, "Accept-Language": "en-US,en;q=0.9",
+              "Cookie": "CONSENT=YES+cb; SOCS=CAI"}  # skips the cookie consent page in Europe
 YT_VERSION = "2.20241201.01.00"
 yt = {"src": "", "task": None, "status": {"state": "off", "message": ""}, "vid": ""}
 
@@ -395,7 +395,7 @@ async def yt_get(url):
 
 
 async def yt_find_video(src):
-    """Devuelve (id del video en vivo, mensaje de error)."""
+    """Return (live video id, error message)."""
     m = re.search(r"(?:v=|youtu\.be/|/live/|/shorts/|/embed/)([\w-]{11})", src)
     if m:
         return m.group(1), ""
@@ -410,10 +410,10 @@ async def yt_find_video(src):
         path = "/".join(path.split("/")[:2]) if not path.startswith("@") else path.split("/")[0]
     st, html = await yt_get(f"https://www.youtube.com/{quote(path, safe='@/')}/live")
     if st == 404:
-        return "", f'no encontré el canal "{path}"'
+        return "", f'channel "{path}" not found'
     m = re.search(r'<link rel="canonical" href="https://www\.youtube\.com/watch\?v=([\w-]{11})"', html)
     if not m:
-        return "", "no estás en vivo · reintento en 30 s"
+        return "", "you are not live · retrying in 30 s"
     return m.group(1), ""
 
 
@@ -476,7 +476,7 @@ def _author(r):
 
 
 def yt_event(a):
-    """Convierte una acción del chat de YouTube en un evento sencillo para la página."""
+    """Turn a YouTube chat action into a simple event for the page."""
     if "removeChatItemAction" in a or "markChatItemAsDeletedAction" in a:
         d = a.get("removeChatItemAction") or a.get("markChatItemAsDeletedAction")
         return {"kind": "del", "id": d.get("targetItemId", "")}
@@ -504,28 +504,28 @@ def yt_event(a):
 
 
 async def yt_chat(vid):
-    """Lee el chat del video hasta que termine. Devuelve un motivo para reintentar."""
+    """Read the video's chat until it ends. Return a reason to retry."""
     st, html = await yt_get(f"https://www.youtube.com/live_chat?is_popout=1&v={vid}")
     data = _json_after(html, 'window["ytInitialData"]') or _json_after(html, "var ytInitialData")
     lcr = ((data or {}).get("contents") or {}).get("liveChatRenderer")
     if not lcr:
-        return "ese directo no tiene chat (¿terminó?)"
+        return "that stream has no chat (has it ended?)"
     key = (re.search(r'"INNERTUBE_API_KEY":"([^"]+)"', html) or [None, ""])[1]
     ver = (re.search(r'"INNERTUBE_CLIENT_VERSION":"([^"]+)"', html) or [None, YT_VERSION])[1]
     cont, wait = _cont(lcr.get("continuations"))
-    for a in (lcr.get("actions") or [])[-20:]:  # los últimos mensajes, para no empezar en blanco
+    for a in (lcr.get("actions") or [])[-20:]:  # the latest messages, so it does not start empty
         ev = yt_event(a)
         if ev and ev["kind"] == "msg":
             await send("yt", ev)
-    log(f"YouTube: conectado al chat del video {vid}")
-    await ystatus("on", "en vivo")
+    log(f"YouTube: connected to the chat of video {vid}")
+    await ystatus("on", "live")
     url = "https://www.youtube.com/youtubei/v1/live_chat/get_live_chat?prettyPrint=false" + (f"&key={key}" if key else "")
     fails = 0
     async with ClientSession(headers=YT_HEADERS, timeout=ClientTimeout(total=15)) as s:
         while cont and yt["vid"] == vid:
             await asyncio.sleep(min(max(wait / 1000, 1), 5))
             try:
-                async with s.post(url, json={"context": {"client": {"clientName": "WEB", "clientVersion": ver, "hl": "es"}},
+                async with s.post(url, json={"context": {"client": {"clientName": "WEB", "clientVersion": ver, "hl": "en"}},
                                              "continuation": cont}) as r:
                     d = await r.json(content_type=None) if r.status == 200 else None
             except asyncio.CancelledError:
@@ -536,46 +536,46 @@ async def yt_chat(vid):
             if d is None:
                 fails += 1
                 if fails >= 5:
-                    return "se perdió la conexión · reconectando"
+                    return "connection lost · reconnecting"
                 continue
             fails = 0
             lcc = (d.get("continuationContents") or {}).get("liveChatContinuation")
             if not lcc:
-                return "el directo terminó · reintento en 30 s"
+                return "the stream ended · retrying in 30 s"
             for a in lcc.get("actions") or []:
                 ev = yt_event(a)
                 if ev:
                     await send("yt", ev)
             cont, wait = _cont(lcc.get("continuations"))
-    return "el directo terminó · reintento en 30 s"
+    return "the stream ended · retrying in 30 s"
 
 
 async def yt_loop(src):
     while yt["src"] == src:
         wait = 30
         try:
-            await ystatus("connecting", "buscando tu directo")
+            await ystatus("connecting", "looking for your stream")
             vid, err = await yt_find_video(src)
             if vid:
                 yt["vid"] = vid
                 why = await yt_chat(vid)
-                await ystatus("connecting" if "terminó" in why else "error", why)
-                wait = 30 if "terminó" in why else 5
+                await ystatus("connecting" if "ended" in why else "error", why)
+                wait = 30 if "ended" in why else 5
             else:
-                await ystatus("error" if "no encontré" in err else "connecting", err)
-                wait = 60 if "no encontré" in err else 30
+                await ystatus("error" if "not found" in err else "connecting", err)
+                wait = 60 if "not found" in err else 30
         except asyncio.CancelledError:
             raise
         except Exception as e:
             log(f"YouTube: {e!r}")
-            await ystatus("error", "no pude leer YouTube · reintento en 30 s")
+            await ystatus("error", "could not read YouTube · retrying in 30 s")
         if yt["src"] != src:
             return
         await asyncio.sleep(wait)
 
 
-# ---------------------------------------------------------------- servidor web
-last_relay = None  # último estado del sorteo, para que OBS lo vea al conectarse
+# ---------------------------------------------------------------- web server
+last_relay = None  # last giveaway state, so OBS sees it when it connects
 
 
 async def root(req):
@@ -611,7 +611,7 @@ async def ws_handler(req):
                 await kick_start(m.get("slug"), m.get("room"))
             elif m.get("action") == "yt":
                 await yt_start(m.get("src"))
-            elif m.get("action") == "relay":  # la ventana manda el sorteo a OBS y otras pestañas
+            elif m.get("action") == "relay":  # the window sends the giveaway to OBS and other tabs
                 out = json.dumps({"event": "relay", "data": m.get("data")})
                 last_relay = out
                 for c in list(clients):
@@ -662,16 +662,16 @@ def port_in_use() -> bool:
         return s.connect_ex(("127.0.0.1", PORT)) == 0
 
 
-# ---------------------------------------------------------------- ventana
+# ---------------------------------------------------------------- window
 def self_cmd(*args):
-    """Comando para relanzar este mismo programa (empaquetado o como script)."""
+    """Command to relaunch this same program (bundled or as a script)."""
     if getattr(sys, "frozen", False):
         return [sys.executable, *args]
     return [sys.executable, str(Path(__file__).resolve()), *args]
 
 
 def window_only():
-    """Proceso hijo: solo la ventana. Si Qt/GTK falla aquí, el principal no se cae."""
+    """Child process: just the window. If Qt/GTK crashes here, the main process survives."""
     import webview  # pywebview
     webview.create_window("Multichat", URL, width=1100, height=720, min_size=(360, 420),
                           background_color="#07080B")
@@ -683,25 +683,25 @@ def window_only():
 
 
 def main():
-    if "--solo-ventana" in sys.argv:
+    if "--window-only" in sys.argv or "--solo-ventana" in sys.argv:
         return window_only()
 
     if port_in_use():
-        log("Multichat ya estaba abierto; abro otra ventana.")
+        log("Multichat was already running; opening another window.")
     else:
         ready = threading.Event()
         threading.Thread(target=run_server, args=(ready,), daemon=True).start()
         ready.wait(10)
 
     log("")
-    log("  MULTICHAT listo")
-    log(f"  OBS: fuente de navegador con {URL}")
-    log(f"  Configuración: {CONFIG}")
-    log("  Mientras esta ventana esté abierta, el chat funciona también en OBS.")
+    log("  MULTICHAT ready")
+    log(f"  OBS: Browser Source with {URL}")
+    log(f"  Settings: {CONFIG}")
+    log("  While this window is open, the chat also works in OBS.")
     log("")
 
-    if "--sin-ventana" in sys.argv:
-        log(f"Modo sin ventana: abre {URL} donde quieras. Ctrl+C para cerrar.")
+    if "--no-window" in sys.argv or "--sin-ventana" in sys.argv:
+        log(f"No-window mode: open {URL} wherever you like. Ctrl+C to quit.")
         try:
             threading.Event().wait()
         except KeyboardInterrupt:
@@ -710,11 +710,11 @@ def main():
 
     import time
     t0 = time.time()
-    child = subprocess.Popen(self_cmd("--solo-ventana"))
+    child = subprocess.Popen(self_cmd("--window-only"))
     code = child.wait()
     if code == 0 or time.time() - t0 > 15:
-        return  # el usuario cerró la ventana: se cierra todo
-    log(f"La ventana de Multichat no pudo abrir (código {code}). Revisa {CONFIG.parent / 'multichat.log'}")
+        return  # the user closed the window: shut everything down
+    log(f"The Multichat window could not open (code {code}). See {CONFIG.parent / 'multichat.log'}")
 
 
 if __name__ == "__main__":

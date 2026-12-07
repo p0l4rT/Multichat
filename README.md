@@ -1,34 +1,34 @@
 # Multichat
 
-Chat de Twitch, YouTube, Kick y TikTok en una sola ventana, con panel de apoyos (bits, subs, Super Chats, Kicks y regalos de TikTok).
+Twitch, YouTube, Kick and TikTok chat in a single window, with a support panel (bits, subs, Super Chats, Kicks and TikTok gifts).
 
-## Descargar
+## Download
 
 | [⬇ Windows](https://github.com/p0l4rT/Multichat/releases/latest/download/Multichat-Windows.zip) | [⬇ macOS](https://github.com/p0l4rT/Multichat/releases/latest/download/Multichat-macOS.zip) | [⬇ Linux](https://github.com/p0l4rT/Multichat/releases/latest/download/Multichat-Linux.tar.gz) |
 |:---:|:---:|:---:|
 
-Siempre bajan la versión más reciente. Las anteriores están en [Releases](https://github.com/p0l4rT/Multichat/releases).
+These links always get the latest version. Older ones are in [Releases](https://github.com/p0l4rT/Multichat/releases).
 
-## Usarlo
+## How to use it
 
-1. Descarga la versión de tu sistema (arriba).
-2. Descomprímela y ábrela con doble clic.
-   - **Windows:** si aparece "Windows protegió tu PC", elige *Más información → Ejecutar de todas formas*.
-   - **macOS:** la primera vez dirá que no se puede abrir. Ve a *Ajustes del Sistema → Privacidad y seguridad*,
-     baja hasta el aviso de Multichat y toca *Abrir de todos modos*. Solo se hace una vez.
-   - **Linux:** descomprime y abre `Multichat`.
-3. En la configuración escribe tus usuarios. Puedes usar solo una plataforma.
+1. Download the version for your system (above).
+2. Unzip it and double-click to open it.
+   - **Windows:** if "Windows protected your PC" shows up, choose *More info → Run anyway*.
+   - **macOS:** the first time it will say it can't be opened. Go to *System Settings → Privacy & Security*,
+     scroll down to the Multichat notice and click *Open Anyway*. You only do this once.
+   - **Linux:** unpack it and open `Multichat`.
+3. In the settings, type your usernames. You can use just one platform.
 
-En OBS agrega una **Fuente de navegador** con `http://127.0.0.1:21213` mientras Multichat esté abierto.
+In OBS, add a **Browser Source** with `http://127.0.0.1:21213` while Multichat is open.
 
-## Sorteo multiplataforma
+## Cross-platform giveaway
 
-Con el botón del boleto abres un sorteo: tu público escribe la palabra (por ejemplo `!sorteo`) en Twitch, YouTube, Kick o TikTok.
-Al girar la ruleta se elige al azar, con boletos extra opcionales para quien te apoyó. La ruleta también se ve en OBS,
-y después ves lo que escribe el ganador en el chat.
+The ticket button opens a giveaway: your viewers type the keyword (for example `!giveaway`) on Twitch, YouTube, Kick or TikTok.
+Spinning the wheel picks a winner at random, with optional extra tickets for your supporters. The wheel also shows in OBS,
+and afterwards you see what the winner types in the chat.
 
-## Crear las versiones
+## Building the releases
 
-Las crea GitHub solo: sube este proyecto a un repositorio y crea una etiqueta, por ejemplo `v1.0.0`
-(en GitHub: *Releases → Draft a new release → Choose a tag → v1.0.0 → Publish*).
-En unos minutos aparecen `Multichat-Windows.zip`, `Multichat-macOS.zip` y `Multichat-Linux.tar.gz` en esa release.
+GitHub builds them on its own: push this project to a repository and create a tag, for example `v1.0.0`
+(on GitHub: *Releases → Draft a new release → Choose a tag → v1.0.0 → Publish*).
+In a few minutes `Multichat-Windows.zip`, `Multichat-macOS.zip` and `Multichat-Linux.tar.gz` appear in that release.

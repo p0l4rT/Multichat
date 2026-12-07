@@ -1,4 +1,4 @@
-name: Compilar Multichat
+name: Build Multichat
 
 on:
   push:
@@ -34,14 +34,14 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: Librerias de Linux
+      - name: Linux libraries
         if: runner.os == 'Linux'
         run: sudo apt-get update && sudo apt-get install -y libxcb-cursor0
 
-      - name: Dependencias
+      - name: Dependencies
         run: pip install -r requirements.txt pyinstaller pillow
 
-      - name: Compilar
+      - name: Build
         shell: bash
         run: |
           EXTRA=""
@@ -52,7 +52,7 @@ jobs:
             --add-data "multichat.html${{ matrix.sep }}." --add-data "icon.png${{ matrix.sep }}." \
             --collect-all TikTokLive --collect-all curl_cffi --collect-submodules webview $EXTRA multichat.py
 
-      - name: Empaquetar
+      - name: Package
         shell: bash
         run: |
           cd dist
@@ -65,7 +65,7 @@ jobs:
           name: ${{ matrix.out }}
           path: ${{ matrix.out }}.*
 
-      - name: Publicar en Releases
+      - name: Publish to Releases
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v3
         with:
